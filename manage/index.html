@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アプリ公開くん</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1f2933;--sub:#6b7785;--line:#e3e7ec;--main:#2f7d6d;--main2:#e6f3f0;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif;line-height:1.6}
+header{background:var(--main);color:#fff;padding:14px 18px;font-weight:700;font-size:18px}
+nav{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:0 10px;position:sticky;top:0;z-index:5}
+nav button{border:0;background:none;padding:12px 16px;font-size:15px;color:var(--sub);cursor:pointer;border-bottom:3px solid transparent}
+nav button.on{color:var(--main);border-color:var(--main);font-weight:700}
+main{max-width:760px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px;font-weight:600}
+html{-webkit-text-size-adjust:100%}
+body{overflow-wrap:anywhere;padding-bottom:env(safe-area-inset-bottom)}
+header{padding-top:max(14px,env(safe-area-inset-top))}
+input,select,textarea{width:100%;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:16px;font-family:inherit;background:#fff}
+input[type=checkbox]{width:auto}
+textarea{height:200px;font-family:ui-monospace,Consolas,monospace;font-size:16px}
+@media(max-width:480px){main{padding:10px}.card{padding:12px}nav button{padding:12px 10px;flex:1}button.sm{padding:8px 11px}.url{font-size:15px}}
+button.pri{background:var(--main);color:#fff;border:0;border-radius:10px;padding:13px 20px;font-size:16px;font-weight:700;cursor:pointer;width:100%;margin-top:14px}
+button.pri:disabled{opacity:.5}
+button.sm{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;color:var(--ink)}
+button.sm.del{color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.msg{padding:12px;border-radius:10px;margin:12px 0;font-size:14px;display:none;word-break:break-all}
+.msg.show{display:block}.msg.ok{background:var(--main2)}.msg.err{background:#fdecea;color:var(--bad)}.msg.wait{background:#fff8e1}
+.url{font-size:17px;font-weight:700}
+.cat{margin:18px 0 6px;font-weight:700;display:flex;gap:8px;align-items:center}
+.app{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.app:first-of-type{border-top:0}
+.app b{display:block}.app small{color:var(--sub)}
+.hint{font-size:13px;color:var(--sub)}
+a{color:var(--main)}
+dialog{border:0;border-radius:12px;padding:20px;min-width:280px}
+</style>
+</head>
+<body>
+<header>🚀 アプリ公開くん</header>
+<nav>
+  <button data-t="pub" class="on">公開する</button>
+  <button data-t="list">一覧・整理</button>
+  <button data-t="set">設定</button>
+</nav>
+<main>
+
+<section id="pub" class="on">
+  <div class="card">
+    <label>Geminiが作った index.html を全部貼り付け</label>
+    <textarea id="src" placeholder="&lt;!DOCTYPE html&gt; ... &lt;/html&gt;"></textarea>
+    <label>フォルダ（カテゴリ）</label>
+    <select id="cat"></select>
+    <input id="newcat" placeholder="新しいフォルダ名（例：勉強、体操）" style="display:none;margin-top:6px">
+    <label>アプリ名（&lt;title&gt;から自動入力されます）</label>
+    <input id="title" placeholder="例：九九れんしゅう">
+    <label>URLに使う名前（半角英数字。自動でOK）</label>
+    <input id="slug" placeholder="kuku-practice">
+    <div class="hint" id="overwrite"></div>
+    <button class="pri" id="go">公開する</button>
+  </div>
+  <div class="msg" id="pmsg"></div>
+</section>
+
+<section id="list">
+  <div class="card">
+    <div class="hint">家族に渡す「アプリ一覧ページ」のURL（全アプリがフォルダ別に並びます）</div>
+    <div class="row" style="margin-top:6px"><a id="portal" class="url" target="_blank"></a><button class="sm" id="cpPortal">コピー</button></div>
+  </div>
+  <div class="card">
+    <div class="row" style="justify-content:space-between"><div><b>すでにあるHTMLを取り込む</b><div class="hint">リポジトリ内の .html を探して、フォルダ分けして登録します（元のファイルは消しません）</div></div>
+    <div class="row"><select id="impsrc" style="width:auto;padding:6px"></select><button class="sm" id="scan">探す</button></div></div>
+    <div id="imp"></div>
+  </div>
+  <div id="items"></div>
+  <div class="msg" id="lmsg"></div>
+</section>
+
+<section id="set">
+  <div class="card">
+    <div class="hint" style="margin-bottom:6px">最初に1回だけ設定します。</div>
+    <label>① GitHubのトークン（<a target="_blank" href="https://github.com/settings/tokens/new?scopes=repo&amp;description=app-publisher">ここを開く</a>→下の緑ボタン「Generate token」→表示された文字列をコピー）</label>
+    <input id="token" type="password" placeholder="ghp_xxxxxxxx" autocomplete="off">
+    <label>② 公開用リポジトリ名（無ければ自動で作ります）</label>
+    <input id="repo" value="my-apps">
+    <button class="pri" id="connect">接続して準備する</button>
+    <div class="hint" style="margin-top:10px">「接続して準備する」を押すと、この管理画面もGitHub上の <code>/manage/</code> に置かれます（押し直すと最新版に更新）。</div>
+    <div class="hint" style="margin-top:10px">トークンはこのブラウザの中だけに保存され、GitHub以外には送られません。別の端末で使うときはもう一度設定してください。</div>
+  </div>
+  <div class="msg" id="smsg"></div>
+</section>
+
+</main>
+
+<dialog id="mv"><div style="margin-bottom:8px">移動先のフォルダ</div><select id="mvsel"></select>
+  <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="sm" id="mvno">やめる</button><button class="sm" id="mvok" style="background:var(--main);color:#fff">移動</button></div></dialog>
+
+<script>
+const SELF='<!DOCTYPE html>\n'+document.documentElement.outerHTML; // このアプリ自身のソース（GitHubに置く用）
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let cfg=JSON.parse(localStorage.getItem('pub_cfg')||'{}');
+let manifest={categories:[],apps:[]};
+
+/* ---------- GitHub API ---------- */
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com'+path,{...opt,cache:'no-store',headers:{
+    Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',
+    ...(opt.body?{'Content-Type':'application/json'}:{}),...(opt.headers||{})}});
+  if(!r.ok){const t=await r.json().catch(()=>({}));const e=new Error(t.message||('HTTP '+r.status));e.status=r.status;throw e}
+  if(r.status===204)return null;
+  return opt.raw?r.text():r.json();
+}
+const b64=s=>{const b=new TextEncoder().encode(s);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
+const unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,'')),c=>c.charCodeAt(0)));
+const R=()=>`/repos/${cfg.owner}/${cfg.repo}`;
+const baseUrl=()=>{const o=cfg.owner.toLowerCase();return `https://${o}.github.io/`+(cfg.repo.toLowerCase()===o+'.github.io'?'':cfg.repo+'/')};
+const appUrl=a=>baseUrl()+a.cat+'/'+a.slug+'/';
+
+async function commit(files,msg){
+  const ref=await gh(`${R()}/git/ref/heads/${cfg.branch}`);
+  const parent=ref.object.sha;
+  const pc=await gh(`${R()}/git/commits/${parent}`);
+  const tree=[];
+  for(const f of files){
+    if(f.del)tree.push({path:f.path,mode:'100644',type:'blob',sha:null});
+    else if(f.sha)tree.push({path:f.path,mode:'100644',type:'blob',sha:f.sha});
+    else{const b=await gh(`${R()}/git/blobs`,{method:'POST',body:JSON.stringify({content:b64(f.content),encoding:'base64'})});
+      tree.push({path:f.path,mode:'100644',type:'blob',sha:b.sha})}
+  }
+  const t=await gh(`${R()}/git/trees`,{method:'POST',body:JSON.stringify({base_tree:pc.tree.sha,tree})});
+  const c=await gh(`${R()}/git/commits`,{method:'POST',body:JSON.stringify({message:msg,tree:t.sha,parents:[parent]})});
+  await gh(`${R()}/git/refs/heads/${cfg.branch}`,{method:'PATCH',body:JSON.stringify({sha:c.sha})});
+  return c.sha;
+}
+async function loadManifest(){
+  try{const r=await gh(`${R()}/contents/apps.json?ref=${cfg.branch}`);manifest=JSON.parse(unb64(r.content))}
+  catch(e){if(e.status!==404)throw e;manifest={categories:[],apps:[]}}
+}
+const siteFiles=()=>[{path:'apps.json',content:JSON.stringify(manifest,null,1)},{path:'index.html',content:portalHtml()}];
+
+/* ---------- UI helpers ---------- */
+function show(id,cls,html){const m=$(id);m.className='msg show '+cls;m.innerHTML=html}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function tab(t){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===t));
+  if(t==='list')renderList();
+}
+const ready=()=>cfg.token&&cfg.owner&&cfg.repo;
+const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+const rand=p=>p+Date.now().toString(36);
+
+/* ---------- 設定 ---------- */
+$('#token').value=cfg.token||'';$('#repo').value=cfg.repo||'my-apps';
+$('#connect').onclick=async()=>{
+  const token=$('#token').value.trim(),repo=$('#repo').value.trim();
+  if(!token||!/^[\w.-]+$/.test(repo))return show('#smsg','err','トークンとリポジトリ名（半角英数字）を入れてください');
+  $('#connect').disabled=true;show('#smsg','wait','接続中…');
+  try{
+    cfg={token,repo};
+    const u=await gh('/user');cfg.owner=u.login;
+    let info;
+    try{info=await gh(`/repos/${cfg.owner}/${repo}`)}
+    catch(e){if(e.status!==404)throw e;
+      info=await gh('/user/repos',{method:'POST',body:JSON.stringify({name:repo,private:false,auto_init:true,description:'My apps'})});
+      await sleep(2000)}
+    cfg.branch=info.default_branch;
+    try{await gh(`${R()}/pages`,{method:'POST',body:JSON.stringify({source:{branch:cfg.branch,path:'/'}})})}
+    catch(e){if(![409,422].includes(e.status))throw e}
+    localStorage.setItem('pub_cfg',JSON.stringify(cfg));
+    for(let i=0;i<5;i++){try{await loadManifest();break}catch(e){if(i==4)throw e;await sleep(1500)}}
+    await commit([...siteFiles(),{path:'manage/index.html',content:SELF}],'setup portal and manager');
+    show('#smsg','ok','✅ 準備できました！<br>アプリ一覧ページ：<a target="_blank" href="'+baseUrl()+'">'+baseUrl()+'</a><br>この管理画面（スマホ等はこちら）：<a target="_blank" href="'+baseUrl()+'manage/">'+baseUrl()+'manage/</a><br>（初回は表示まで1〜2分かかります）');
+    refreshCats();
+  }catch(e){show('#smsg','err','失敗：'+esc(e.message)+(e.status===401?'（トークンが違うようです）':''))}
+  $('#connect').disabled=false;
+};
+
+/* ---------- 公開 ---------- */
+function refreshCats(){
+  const s=$('#cat'),cur=s.value;
+  s.innerHTML=manifest.categories.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="__new">＋ 新しいフォルダを作る</option>';
+  if(!manifest.categories.length)s.value='__new';else if([...s.options].some(o=>o.value===cur))s.value=cur;
+  s.onchange();
+}
+$('#cat').onchange=()=>{$('#newcat').style.display=$('#cat').value==='__new'?'block':'none';checkOver()};
+$('#slug').oninput=()=>{$('#slug').dataset.manual=1;checkOver()};
+$('#title').oninput=()=>{if(!$('#slug').dataset.manual)$('#slug').value=slugify($('#title').value);checkOver()};
+$('#src').oninput=()=>{
+  const m=$('#src').value.match(/<title[^>]*>([^<]*)<\/title>/i);
+  if(m&&!$('#title').value.trim()){$('#title').value=m[1].trim();$('#title').oninput()}
+};
+function checkOver(){
+  const c=$('#cat').value,s=$('#slug').value.trim();
+  const ex=manifest.apps.find(a=>a.cat===c&&a.slug===s);
+  $('#overwrite').textContent=ex?'⚠ 同じ名前のアプリがあるので、上書き更新になります':'';
+}
+$('#go').onclick=async()=>{
+  if(!ready()){tab('set');return show('#smsg','err','先に設定をしてください')}
+  const html=$('#src').value.trim();
+  if(!/<html|<!doctype|<body|<script/i.test(html))return show('#pmsg','err','HTMLを貼り付けてください');
+  const title=$('#title').value.trim()||'無題';
+  let slug=slugify($('#slug').value)||rand('app-');
+  let cat=$('#cat').value;
+  $('#go').disabled=true;show('#pmsg','wait','公開中…');
+  try{
+    await loadManifest();
+    if(cat==='__new'){
+      const name=$('#newcat').value.trim();if(!name)throw new Error('フォルダ名を入れてください');
+      const ex=manifest.categories.find(c=>c.name===name);
+      if(ex)cat=ex.id;else{cat=slugify(name)||rand('f-');
+        if(cat==='manage'||manifest.categories.some(c=>c.id===cat))cat=rand('f-');
+        manifest.categories.push({id:cat,name})}
+    }
+    manifest.apps=manifest.apps.filter(a=>!(a.cat===cat&&a.slug===slug));
+    const app={title,cat,slug,updated:Date.now()};manifest.apps.push(app);
+    const sha=await commit([{path:`${cat}/${slug}/index.html`,content:html},...siteFiles()],`publish ${cat}/${slug}`);
+    const url=appUrl(app);
+    $('#src').value='';$('#title').value='';$('#slug').value='';delete $('#slug').dataset.manual;$('#newcat').value='';
+    refreshCats();
+    show('#pmsg','wait',`✅ アップロード完了。公開の反映を待っています…<br><span class="url">${esc(url)}</span>`);
+    watch(sha,url);
+  }catch(e){show('#pmsg','err','失敗：'+esc(e.message))}
+  $('#go').disabled=false;
+};
+async function watch(sha,url){
+  for(let i=0;i<60;i++){
+    await sleep(4000);
+    try{const b=await gh(`${R()}/pages/builds/latest`);
+      if(b.commit===sha&&b.status==='built'){
+        return show('#pmsg','ok',`🎉 公開されました！<br><a class="url" target="_blank" href="${esc(url)}">${esc(url)}</a><br><button class="sm" style="margin-top:8px" onclick="navigator.clipboard.writeText('${esc(url)}');this.textContent='コピーしました'">URLをコピー</button>`);}
+      if(b.commit===sha&&b.status==='errored')return show('#pmsg','err','GitHub側のビルドでエラーになりました：'+esc(b.error&&b.error.message||''));
+    }catch(e){}
+  }
+  show('#pmsg','ok',`アップロードは完了しています。反映が遅れているだけかもしれません。少し待ってから開いてください。<br><a target="_blank" href="${esc(url)}">${esc(url)}</a>`);
+}
+
+/* ---------- 一覧・整理 ---------- */
+async function renderList(){
+  if(!ready()){$('#items').innerHTML='';return show('#lmsg','err','先に「設定」で接続してください')}
+  $('#lmsg').className='msg';
+  $('#portal').textContent=baseUrl();$('#portal').href=baseUrl();
+  $('#items').innerHTML='<div class="hint">読み込み中…</div>';
+  try{await loadManifest()}catch(e){return show('#lmsg','err',esc(e.message))}
+  refreshCats();
+  loadRepos();
+  if(!manifest.apps.length&&!manifest.categories.length){$('#items').innerHTML='<div class="card hint">まだアプリがありません。「公開する」から追加しましょう。</div>';return}
+  $('#items').innerHTML=manifest.categories.map(c=>{
+    const apps=manifest.apps.filter(a=>a.cat===c.id).sort((a,b)=>b.updated-a.updated);
+    return `<div class="cat">📁 ${esc(c.name)} <span class="hint">(${apps.length})</span>
+      <button class="sm" data-act="ren" data-c="${esc(c.id)}">名前変更</button>
+      ${apps.length?'':`<button class="sm del" data-act="delcat" data-c="${esc(c.id)}">フォルダ削除</button>`}</div>
+      <div class="card" style="padding:4px 16px">${apps.map(a=>`<div class="app">
+        <div><b>${esc(a.title)}</b><small>${new Date(a.updated).toLocaleDateString('ja-JP')} 更新</small></div>
+        <div class="row">
+          <a class="sm" style="text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px" target="_blank" href="${esc(appUrl(a))}">開く</a>
+          <button class="sm" data-act="cp" data-c="${esc(a.cat)}" data-s="${esc(a.slug)}">URL</button>
+          <button class="sm" data-act="edit" data-c="${esc(a.cat)}" data-s="${esc(a.slug)}">差し替え</button>
+          <button class="sm" data-act="mv" data-c="${esc(a.cat)}" data-s="${esc(a.slug)}">移動</button>
+          <button class="sm del" data-act="del" data-c="${esc(a.cat)}" data-s="${esc(a.slug)}">削除</button>
+        </div></div>`).join('')||'<div class="hint" style="padding:12px 0">（空）</div>'}</div>`}).join('');
+}
+$('#cpPortal').onclick=e=>{navigator.clipboard.writeText(baseUrl());e.target.textContent='コピーしました'};
+$('#items').onclick=async e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const {act,c,s}=b.dataset;
+  const app=manifest.apps.find(a=>a.cat===c&&a.slug===s);
+  try{
+    if(act==='cp'){navigator.clipboard.writeText(appUrl(app));b.textContent='✓';return}
+    if(act==='edit'){
+      if(!confirm('現在のHTMLを「公開する」画面に読み込みます。中身を書き換えて、もう一度「公開する」で更新できます。'))return;
+      $('#src').value=await gh(`${R()}/contents/${c}/${s}/index.html?ref=${cfg.branch}`,{raw:true,headers:{Accept:'application/vnd.github.raw+json'}});
+      $('#cat').value=c;$('#title').value=app.title;$('#slug').value=s;$('#slug').dataset.manual=1;checkOver();tab('pub');return}
+    if(act==='del'){
+      if(!confirm(`「${app.title}」を削除します。元に戻せません。よろしいですか？`))return;
+      manifest.apps=manifest.apps.filter(a=>a!==app);
+      await commit([{path:`${c}/${s}/index.html`,del:true},...siteFiles()],`delete ${c}/${s}`);return renderList()}
+    if(act==='mv'){
+      $('#mvsel').innerHTML=manifest.categories.filter(x=>x.id!==c).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+      if(!$('#mvsel').options.length)return alert('移動先のフォルダがありません。先に「公開する」画面で新しいフォルダを作ってください。');
+      $('#mv').showModal();
+      const to=await new Promise(res=>{$('#mvok').onclick=()=>{$('#mv').close();res($('#mvsel').value)};$('#mvno').onclick=()=>{$('#mv').close();res(null)}});
+      if(!to)return;
+      const f=await gh(`${R()}/contents/${c}/${s}/index.html?ref=${cfg.branch}`);
+      app.cat=to;app.updated=Date.now();
+      await commit([{path:`${c}/${s}/index.html`,del:true},{path:`${to}/${s}/index.html`,sha:f.sha},...siteFiles()],`move ${s}`);
+      return renderList()}
+    if(act==='ren'){
+      const cat=manifest.categories.find(x=>x.id===c),n=prompt('新しいフォルダ名',cat.name);if(!n)return;
+      cat.name=n;await commit(siteFiles(),'rename folder');return renderList()}
+    if(act==='delcat'){
+      manifest.categories=manifest.categories.filter(x=>x.id!==c);await commit(siteFiles(),'delete folder');return renderList()}
+  }catch(err){show('#lmsg','err','失敗：'+esc(err.message))}
+};
+
+/* ---------- 既存HTMLの取り込み ---------- */
+let found=[],repoBranch={};
+async function loadRepos(){
+  if($('#impsrc').options.length)return;
+  try{
+    const rs=await gh('/user/repos?per_page=100&affiliation=owner&sort=updated');
+    rs.forEach(r=>repoBranch[r.name]=r.default_branch);
+    const names=[cfg.repo,...rs.map(r=>r.name).filter(n=>n!==cfg.repo)];
+    $('#impsrc').innerHTML=names.map(n=>`<option value="${esc(n)}">${esc(n)}${n===cfg.repo?'（このリポジトリ）':''}</option>`).join('');
+  }catch(e){}
+}
+$('#scan').onclick=async()=>{
+  if(!ready())return show('#lmsg','err','先に「設定」で接続してください');
+  const src=$('#impsrc').value||cfg.repo,same=src===cfg.repo;
+  $('#imp').innerHTML='<div class="hint" style="margin-top:8px">探しています…</div>';
+  try{
+    await loadManifest();
+    const SR=`/repos/${cfg.owner}/${src}`;
+    const t=await gh(`${SR}/git/trees/${repoBranch[src]||cfg.branch}?recursive=1`);
+    const managed=new Set(same?manifest.apps.map(a=>`${a.cat}/${a.slug}/index.html`):[]);
+    found=t.tree.filter(x=>x.type==='blob'&&/\.html?$/i.test(x.path)&&!(same&&x.path==='index.html')&&!managed.has(x.path)).slice(0,80);
+    found.forEach(f=>f.same=same);
+    if(!found.length){$('#imp').innerHTML='<div class="hint" style="margin-top:8px">取り込めるHTMLは見つかりませんでした</div>';return}
+    await Promise.all(found.map(async f=>{
+      const base=f.path.split('/').pop().replace(/\.html?$/i,'');
+      f.title=(base.toLowerCase()==='index'&&f.path.includes('/'))?f.path.split('/').slice(-2,-1)[0]:base;
+      try{const b=await gh(`${SR}/git/blobs/${f.sha}`);f.content=unb64(b.content);const m=f.content.match(/<title[^>]*>([^<]*)<\/title>/i);if(m&&m[1].trim())f.title=m[1].trim()}catch(e){}
+    }));
+    const opts=manifest.categories.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')+'<option value="__new">＋ 新しいフォルダ</option>';
+    $('#imp').innerHTML=`<div style="margin-top:10px">${found.map((f,i)=>`<div class="app"><label style="display:flex;gap:8px;align-items:center;margin:0;flex:1;min-width:200px">
+      <input type="checkbox" data-i="${i}" checked style="width:auto"><span><input data-ti="${i}" value="${esc(f.title)}" style="padding:6px"><small class="hint">${esc(f.path)}</small></span></label></div>`).join('')}
+      <label>取り込み先フォルダ</label><select id="impcat">${opts}</select>
+      <input id="impnew" placeholder="新しいフォルダ名" style="margin-top:6px;display:${manifest.categories.length?'none':'block'}">
+      <button class="pri" id="impgo">選んだものを取り込む</button></div>`;
+    if(!manifest.categories.length)$('#impcat').value='__new';
+    $('#impcat').onchange=()=>$('#impnew').style.display=$('#impcat').value==='__new'?'block':'none';
+    $('#impgo').onclick=doImport;
+  }catch(e){$('#imp').innerHTML='';show('#lmsg','err','失敗：'+esc(e.message))}
+};
+async function doImport(){
+  const sel=[...document.querySelectorAll('#imp input[data-i]:checked')].map(c=>found[+c.dataset.i]);
+  if(!sel.length)return;
+  let cat=$('#impcat').value;
+  try{
+    $('#impgo').disabled=true;
+    if(cat==='__new'){const name=$('#impnew').value.trim();if(!name)throw new Error('フォルダ名を入れてください');
+      const ex=manifest.categories.find(c=>c.name===name);
+      if(ex)cat=ex.id;else{cat=slugify(name)||rand('f-');if(cat==='manage'||manifest.categories.some(c=>c.id===cat))cat=rand('f-');manifest.categories.push({id:cat,name})}}
+    const files=[],now=Date.now();
+    sel.forEach((f,i)=>{
+      const title=document.querySelector(`#imp input[data-ti="${found.indexOf(f)}"]`).value.trim()||f.title;
+      const parts=f.path.replace(/\.html?$/i,'').split('/'),last=parts.pop();
+      let slug=slugify(last.toLowerCase()==='index'?(parts.pop()||''):last)||slugify(title)||rand('app-');
+      while(manifest.apps.some(a=>a.cat===cat&&a.slug===slug))slug+='-'+(i+1);
+      manifest.apps.push({title,cat,slug,updated:now-i});
+      if(f.same)files.push({path:`${cat}/${slug}/index.html`,sha:f.sha});
+      else{if(f.content==null)throw new Error(`${f.path} を読み込めませんでした`);files.push({path:`${cat}/${slug}/index.html`,content:f.content})}
+    });
+    await commit([...files,...siteFiles()],`import ${sel.length} apps`);
+    $('#imp').innerHTML='';show('#lmsg','ok',`✅ ${sel.length}個を取り込みました。反映まで1〜2分かかります。`);
+    renderList();
+  }catch(e){show('#lmsg','err','失敗：'+esc(e.message));if($('#impgo'))$('#impgo').disabled=false}
+}
+
+/* ---------- 家族用ポータル（生成されるトップページ） ---------- */
+function portalHtml(){return `<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マイアプリ</title>
+<style>
+body{margin:0;background:#f6f7f9;color:#1f2933;font-family:system-ui,"Hiragino Sans","Yu Gothic UI",sans-serif}
+header{background:#2f7d6d;color:#fff;padding:16px 18px;font-size:20px;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:14px}
+input{width:100%;padding:12px;border:1px solid #e3e7ec;border-radius:10px;font-size:16px;margin-bottom:6px}
+h2{font-size:15px;color:#6b7785;margin:20px 0 8px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+a{display:block;background:#fff;border:1px solid #e3e7ec;border-radius:12px;padding:16px 12px;text-decoration:none;color:inherit;font-weight:600;text-align:center;min-height:64px;display:flex;align-items:center;justify-content:center}
+a:active{background:#e6f3f0}
+</style></head><body>
+<header>🏠 マイアプリ</header>
+<main><input id="q" type="search" placeholder="さがす"><div id="o">読み込み中…</div><p style="text-align:center;margin-top:30px"><a href="manage/" style="display:inline;border:0;background:none;font-weight:400;color:#6b7785;font-size:12px">⚙ 管理</a></p></main>
+<script>
+let M;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  document.getElementById('o').innerHTML=M.categories.map(c=>{
+    const a=M.apps.filter(x=>x.cat===c.id&&x.title.toLowerCase().includes(q)).sort((x,y)=>y.updated-x.updated);
+    return a.length?'<h2>📁 '+esc(c.name)+'</h2><div class="g">'+a.map(x=>'<a href="'+esc(x.cat)+'/'+esc(x.slug)+'/">'+esc(x.title)+'</a>').join('')+'</div>':'';
+  }).join('')||'<p>アプリがありません</p>';
+}
+fetch('apps.json?'+Date.now()).then(r=>r.json()).then(m=>{M=m;draw();document.getElementById('q').oninput=draw}).catch(()=>{document.getElementById('o').textContent='読み込めませんでした'});
+<\/script></body></html>`}
+
+/* ---------- 起動 ---------- */
+(async()=>{
+  if(!ready()){tab('set');return}
+  try{await loadManifest()}catch(e){}
+  refreshCats();
+})();
+</script></body></html>
