@@ -3,6 +3,10 @@
   {
    "id": "study",
    "name": "study"
+  },
+  {
+   "id": "taichi-note",
+   "name": "Taichi-note"
   }
  ],
  "apps": [
@@ -17,6 +21,12 @@
    "cat": "study",
    "slug": "meitian3",
    "updated": 1797062796061
+  },
+  {
+   "title": "王宗岳太極拳論学習ノート",
+   "cat": "taichi-note",
+   "slug": "app-mxk4t311",
+   "updated": 1797062826133
   }
  ]
 }

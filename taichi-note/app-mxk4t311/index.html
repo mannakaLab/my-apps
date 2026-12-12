@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>王宗岳太極拳論学習ノート</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', 'Noto Serif JP', serif; }
+        .serif-jp { font-family: 'Noto Serif JP', serif; }
+    </style>
+</head>
+<body class="bg-[#fcfbf9] text-stone-800 min-h-screen flex flex-col selection:bg-amber-300 selection:text-stone-900">
+
+    <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 py-4 px-6 md:px-10 flex justify-between items-center sticky top-0 z-30 shadow-sm">
+        <div class="flex items-center space-x-3.5">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-md shadow-amber-500/15 text-white text-xl">
+                🥋
+            </div>
+            <div>
+                <h1 class="text-lg md:text-xl font-bold text-stone-900 serif-jp tracking-wide">王宗岳太極拳論学習ノート</h1>
+                <p class="text-xs text-stone-500 font-medium">王宗岳太極拳論・李亦畬手抄本 学習録</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3">
+            <span id="save-status" class="text-xs px-3.5 py-1.5 rounded-full bg-stone-100 border border-stone-200 text-stone-600 font-medium transition-all duration-300 shadow-inner">自動保存中...</span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 md:px-8 py-8 w-full flex-grow grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+        
+        <!-- Chapter List -->
+        <div id="sidebar-container" class="md:col-span-12 lg:col-span-5 flex flex-col gap-3">
+            <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-bold text-stone-500 uppercase tracking-widest">目次一覧（タップして開く）</span>
+                <span id="total-count" class="text-xs text-amber-700 font-mono font-semibold">全 22 章</span>
+            </div>
+            <div id="chapter-list" class="space-y-3 max-h-[calc(100vh-14rem)] overflow-y-auto pr-2 custom-scrollbar">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <!-- Full-screen Workspace -->
+        <div id="workspace-container" class="hidden md:col-span-12 lg:col-span-12 bg-white border border-stone-200/90 rounded-3xl p-6 md:p-10 flex flex-col justify-between shadow-2xl relative overflow-hidden transition-all duration-300">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600"></div>
+            
+            <div class="space-y-6">
+                <div class="border-b border-stone-100 pb-5 flex flex-wrap justify-between items-baseline gap-3">
+                    <div class="flex items-center gap-3">
+                        <button onclick="app.closeWorkspace()" class="text-stone-400 hover:text-stone-700 bg-stone-100 hover:bg-stone-200 p-2 rounded-xl text-sm font-bold transition flex items-center gap-1 shadow-sm">
+                            ← 目次に戻る
+                        </button>
+                        <h2 id="current-title" class="text-2xl md:text-3xl font-bold text-stone-900 serif-jp tracking-tight">タイトル</h2>
+                    </div>
+                    <span id="current-page" class="text-sm px-4 py-1.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 font-mono font-bold tracking-wider shadow-inner">P.000</span>
+                </div>
+
+                <!-- Page Navigation Buttons -->
+                <div class="flex justify-between items-center bg-[#faf9f6] p-3 rounded-2xl border border-stone-200/60 shadow-inner">
+                    <button onclick="app.prevChapter()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-stone-700 hover:text-amber-800 border border-stone-200 font-bold transition shadow-sm text-sm md:text-base">
+                        <span>← 前の章へ</span>
+                    </button>
+                    <span id="nav-position-indicator" class="text-xs md:text-sm font-mono font-semibold text-stone-500">1 / 22 章</span>
+                    <button onclick="app.nextChapter()" class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-amber-50 text-stone-700 hover:text-amber-800 border border-stone-200 font-bold transition shadow-sm text-sm md:text-base">
+                        <span>次の章へ →</span>
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-base font-bold text-stone-800 flex items-center gap-2.5">
+                            <span class="w-3 h-3 rounded-full bg-amber-500 shadow-sm"></span>
+                            中国語の翻訳・原文メモ・気づき
+                        </label>
+                        <span class="text-xs text-stone-400 font-medium">入力内容は自動保存されます</span>
+                    </div>
+                    <textarea id="note-input" rows="18" placeholder="ここに中国語の翻訳や、自分なりの気づき・メモを自由に書き込んでください..." 
+                        class="w-full bg-[#faf9f6] border border-stone-200 rounded-2xl p-6 text-xl md:text-2xl text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-500 focus:bg-white focus:ring-4 focus:ring-amber-500/10 transition-all leading-relaxed resize-y shadow-inner"
+                        oninput="app.saveCurrentNote()"></textarea>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-5 border-t border-stone-100 flex flex-wrap justify-between items-center text-sm text-stone-500 gap-2 font-medium">
+                <span class="flex items-center gap-1.5 text-amber-800 font-semibold">✨ 王宗岳太極拳論 学習録</span>
+                <button onclick="app.closeWorkspace()" class="bg-amber-600 hover:bg-amber-700 text-white px-6 py-2 rounded-xl font-bold shadow-md transition">完了して目次へ戻る</button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        const chaptersData = [
+            { id: "ch-041", page: "041", title: "王宗岳太極拳論 (封面)", text: "" },
+            { id: "ch-042", page: "042", title: "山右王宗岳太極拳論", text: "太極者，無極而生，動靜之機，陰陽之母也。\n(太極とは、無極より生じ、動と静の機軸であり、陰陽の母である。)" },
+            { id: "ch-052", page: "052", title: "十三勢架", text: "" },
+            { id: "ch-054", page: "054", title: "身法", text: "" },
+            { id: "ch-056", page: "056", title: "刀法", text: "" },
+            { id: "ch-058", page: "058", title: "槍法 (原文誤作「抢法」)", text: "" },
+            { id: "ch-059", page: "059", title: "十三勢", text: "" },
+            { id: "ch-069", page: "069", title: "十三勢行工歌訣", text: "" },
+            { id: "ch-073", page: "073", title: "打手要言", text: "" },
+            { id: "ch-075", page: "075", title: "解曰", text: "" },
+            { id: "ch-082", page: "082", title: "又曰 (1)", text: "" },
+            { id: "ch-083", page: "083", title: "又曰 (2)", text: "" },
+            { id: "ch-084", page: "084", title: "又曰 (3)", text: "" },
+            { id: "ch-087", page: "087", title: "打手歌", text: "" },
+            { id: "ch-093", page: "093", title: "打手撒放", text: "" },
+            { id: "ch-094", page: "094", title: "太極拳小序", text: "" },
+            { id: "ch-099", page: "099", title: "五字訣", text: "心靜、身靈、氣斂、勁勃、神主" },
+            { id: "ch-103", page: "103", title: "撒放密訣", text: "" },
+            { id: "ch-104", page: "104", title: "走架打手行工要言", text: "" },
+            { id: "ch-107", page: "107", title: "附録一", text: "" },
+            { id: "ch-117", page: "117", title: "附録二", text: "" }
+        ];
+
+        class SimpleNoteApp {
+            constructor() {
+                this.chapters = [];
+                this.currentId = null;
+                this.init();
+            }
+
+            init() {
+                const saved = localStorage.getItem('wang_zongyue_taichi_notes_v_bright');
+                if (saved) {
+                    try {
+                        const parsed = JSON.parse(saved);
+                        this.chapters = chaptersData.map(ch => {
+                            const found = parsed.find(p => p.id === ch.id);
+                            return found ? { ...ch, text: found.text } : ch;
+                        });
+                    } catch(e) {
+                        this.chapters = chaptersData;
+                    }
+                } else {
+                    this.chapters = chaptersData;
+                }
+                this.renderList();
+            }
+
+            renderList() {
+                const listEl = document.getElementById('chapter-list');
+                listEl.innerHTML = this.chapters.map(ch => {
+                    const hasText = ch.text && ch.text.trim().length > 0;
+                    return `
+                        <div onclick="app.selectChapter('${ch.id}')" 
+                            class="p-5 rounded-2xl cursor-pointer transition-all duration-200 border bg-white border-stone-200/90 hover:bg-amber-50/50 hover:border-amber-400 text-stone-800 font-medium shadow-sm flex items-center justify-between group">
+                            <div class="flex items-center gap-4 truncate">
+                                <span class="text-sm px-3 py-1.5 rounded-xl bg-stone-100 border border-stone-200 text-stone-600 font-mono font-bold">P.${ch.page}</span>
+                                <span class="truncate serif-jp tracking-wide text-lg font-semibold">${ch.title}</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                ${hasText ? '<span class="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold">メモあり</span>' : ''}
+                                <span class="text-stone-300 group-hover:text-amber-600 transition text-xl font-bold">›</span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            selectChapter(id) {
+                this.currentId = id;
+                const ch = this.chapters.find(c => c.id === id);
+                if (!ch) return;
+
+                const currentIndex = this.chapters.findIndex(c => c.id === id);
+                document.getElementById('current-title').textContent = ch.title;
+                document.getElementById('current-page').textContent = `P.${ch.page}`;
+                document.getElementById('nav-position-indicator').textContent = `${currentIndex + 1} / ${this.chapters.length} 章`;
+                document.getElementById('note-input').value = ch.text || '';
+
+                const workspace = document.getElementById('workspace-container');
+                const sidebar = document.getElementById('sidebar-container');
+                
+                workspace.classList.remove('hidden');
+                workspace.classList.add('md:col-span-12', 'lg:col-span-12');
+                sidebar.classList.add('hidden', 'lg:block', 'lg:col-span-5');
+                workspace.classList.remove('lg:col-span-7');
+                workspace.classList.add('lg:col-span-12');
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            prevChapter() {
+                this.saveCurrentNote();
+                const currentIndex = this.chapters.findIndex(c => c.id === this.currentId);
+                if (currentIndex > 0) {
+                    this.selectChapter(this.chapters[currentIndex - 1].id);
+                }
+            }
+
+            nextChapter() {
+                this.saveCurrentNote();
+                const currentIndex = this.chapters.findIndex(c => c.id === this.currentId);
+                if (currentIndex < this.chapters.length - 1) {
+                    this.selectChapter(this.chapters[currentIndex + 1].id);
+                }
+            }
+
+            closeWorkspace() {
+                this.saveCurrentNote();
+                const workspace = document.getElementById('workspace-container');
+                const sidebar = document.getElementById('sidebar-container');
+
+                workspace.classList.add('hidden');
+                sidebar.classList.remove('hidden');
+                sidebar.classList.remove('lg:col-span-5');
+                sidebar.classList.add('md:col-span-12');
+                this.renderList();
+            }
+
+            saveCurrentNote() {
+                if (!this.currentId) return;
+                const ch = this.chapters.find(c => c.id === this.currentId);
+                if (!ch) return;
+                const inputEl = document.getElementById('note-input');
+                if (inputEl) {
+                    ch.text = inputEl.value;
+                }
+                localStorage.setItem('wang_zongyue_taichi_notes_v_bright', JSON.stringify(this.chapters.map(c => ({ id: c.id, text: c.text }))));
+                
+                const statusEl = document.getElementById('save-status');
+                statusEl.textContent = "✓ 保存完了";
+                statusEl.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-800');
+                setTimeout(() => { 
+                    statusEl.textContent = "自動保存中..."; 
+                    statusEl.classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-800');
+                }, 1200);
+            }
+        }
+
+        const app = new SimpleNoteApp();
+    </script>
+</body>
+</html>
