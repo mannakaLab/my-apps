@@ -1,4 +1,22 @@
 {
- "categories": [],
- "apps": []
+ "categories": [
+  {
+   "id": "study",
+   "name": "study"
+  }
+ ],
+ "apps": [
+  {
+   "title": "漢字マスターノート",
+   "cat": "study",
+   "slug": "everyday3kanji",
+   "updated": 1797062796062
+  },
+  {
+   "title": "毎日3フレーズ！中国語メモ＆復習アプリ",
+   "cat": "study",
+   "slug": "meitian3",
+   "updated": 1797062796061
+  }
+ ]
 }
