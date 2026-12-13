@@ -50,8 +50,9 @@ dialog{border:0;border-radius:12px;padding:20px;min-width:280px}
 
 <section id="pub" class="on">
   <div class="card">
-    <label>Geminiが作った index.html を全部貼り付け</label>
-    <textarea id="src" placeholder="&lt;!DOCTYPE html&gt; ... &lt;/html&gt;"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:0"><label style="margin:0">Geminiが作った index.html を全部貼り付け</label>
+      <button class="sm del" id="clr" type="button">🗑 全部消す</button></div>
+    <textarea id="src" placeholder="&lt;!DOCTYPE html&gt; ... &lt;/html&gt;" style="margin-top:6px"></textarea>
     <label>フォルダ（カテゴリ）</label>
     <select id="cat"></select>
     <input id="newcat" placeholder="新しいフォルダ名（例：勉強、体操）" style="display:none;margin-top:6px">
@@ -91,6 +92,14 @@ dialog{border:0;border-radius:12px;padding:20px;min-width:280px}
     <div class="hint" style="margin-top:10px">トークンはこのブラウザの中だけに保存され、GitHub以外には送られません。別の端末で使うときはもう一度設定してください。</div>
   </div>
   <div class="msg" id="smsg"></div>
+  <div class="card">
+    <b>アプリのデータの引っ越し</b>
+    <div class="hint" style="margin:4px 0 10px">各アプリがこのブラウザに保存している記録（学習の記録など）を、ファイルに書き出して、別の端末・別のブラウザに読み込めます。<br>※ 公開されたURL（<code>mannakalab.github.io/my-apps/manage/</code> など）で開いているときだけ、アプリのデータが見えます。トークンは書き出しに含まれません。</div>
+    <div class="hint" id="dinfo"></div>
+    <div class="row" style="margin-top:8px"><button class="sm" id="dexp">書き出す</button><button class="sm" id="dimp">読み込む</button></div>
+    <input type="file" id="dfile" accept=".json,application/json" style="display:none">
+    <div class="msg" id="dmsg"></div>
+  </div>
 </section>
 
 </main>
@@ -195,6 +204,11 @@ $('#src').oninput=()=>{
   const m=$('#src').value.match(/<title[^>]*>([^<]*)<\/title>/i);
   if(m&&!$('#title').value.trim()){$('#title').value=m[1].trim();$('#title').oninput()}
 };
+$('#clr').onclick=()=>{
+  const s=$('#src');
+  if(s.value&&!confirm('貼り付けたコードを全部消します。よろしいですか？'))return;
+  s.value='';$('#title').value='';$('#slug').value='';delete $('#slug').dataset.manual;$('#pmsg').className='msg';checkOver();s.focus();
+};
 function checkOver(){
   const c=$('#cat').value,s=$('#slug').value.trim();
   const ex=manifest.apps.find(a=>a.cat===c&&a.slug===s);
@@ -296,6 +310,31 @@ $('#items').onclick=async e=>{
     if(act==='delcat'){
       manifest.categories=manifest.categories.filter(x=>x.id!==c);await commit(siteFiles(),'delete folder');return renderList()}
   }catch(err){show('#lmsg','err','失敗：'+esc(err.message))}
+};
+
+/* ---------- アプリデータの引っ越し ---------- */
+function dataKeys(){const k=[];for(let i=0;i<localStorage.length;i++){const n=localStorage.key(i);if(n!=='pub_cfg')k.push(n)}return k}
+function dinfo(){const n=dataKeys().length;$('#dinfo').textContent=`このブラウザ（${location.host||'このファイル'}）に、アプリのデータが ${n} 件あります。`}
+dinfo();
+$('#dexp').onclick=()=>{
+  const o={};dataKeys().forEach(k=>o[k]=localStorage.getItem(k));
+  if(!Object.keys(o).length)return show('#dmsg','err','書き出せるデータがありません（別のURLで開いていないか確認してください）');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({host:location.host,exported:Date.now(),data:o})],{type:'application/json'}));
+  a.download='app-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  show('#dmsg','ok',`${Object.keys(o).length}件を書き出しました。`);
+};
+$('#dimp').onclick=()=>$('#dfile').click();
+$('#dfile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());const d=j.data;
+    if(!d||typeof d!=='object')throw new Error('このファイルは読み込めません');
+    const keys=Object.keys(d).filter(k=>k!=='pub_cfg'&&typeof d[k]==='string');
+    if(!confirm(`${keys.length}件を読み込みます。同じ名前のデータは上書きされます。よろしいですか？`))return;
+    keys.forEach(k=>localStorage.setItem(k,d[k]));
+    show('#dmsg','ok',`${keys.length}件を読み込みました。アプリを開き直して確認してください。`);dinfo();
+  }catch(err){show('#dmsg','err','失敗：'+esc(err.message))}
 };
 
 /* ---------- 既存HTMLの取り込み ---------- */
