@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>季節感と黄金比でつくる 配色バランス・シミュレーター</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', 'Inter', sans-serif;
+        }
+        /* ボア・フリース風の質感表現 */
+        .boa-texture {
+            background-image: radial-gradient(rgba(255,255,255,0.28) 1px, transparent 0),
+                              radial-gradient(rgba(0,0,0,0.08) 1px, transparent 0);
+            background-size: 8px 8px;
+            background-position: 0 0, 4px 4px;
+        }
+        /* 布地・織物風の質感表現 */
+        .fabric-texture {
+            background-image: linear-gradient(45deg, rgba(255,255,255,0.08) 25%, transparent 25%),
+                              linear-gradient(-45deg, rgba(255,255,255,0.08) 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.04) 75%),
+                              linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.04) 75%);
+            background-size: 6px 6px;
+        }
+        .color-transition {
+            transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-dvh lg:h-dvh flex flex-col overflow-x-hidden lg:overflow-hidden select-none">
+
+    <!-- コンパクトなヘッダー -->
+    <header class="bg-white/95 backdrop-blur border-b border-slate-200 px-3 py-1.5 shrink-0">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-rose-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <i class="fa-solid fa-palette text-xs"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm font-bold tracking-tight text-slate-900 truncate">配色バランス・シミュレーター</h1>
+                    <p class="text-[10px] text-slate-500 truncate hidden sm:block">季節感×黄金比で、シンプルだけど個性のある組み合わせを自動提案</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="loadHandmadePreset()" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-medium transition flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-scissors text-[10px]"></i>
+                    <span>マフラー初期配色</span>
+                </button>
+                <button type="button" onclick="openGuideModal()" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium transition flex items-center gap-1 cursor-pointer" title="基本のルール・用語・素材合わせを見る">
+                    <i class="fa-solid fa-circle-info text-sky-600"></i>
+                    <span>説明</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインワークスペース（1画面に収めやすい省スペース設計） -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 py-2 flex flex-col justify-between gap-2 min-h-0">
+
+        <!-- 季節コントロールバー＆おすすめアドバイス -->
+        <section class="bg-white rounded-xl border border-slate-200/90 shadow-xs px-3 py-2 shrink-0 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- 季節セレクタ -->
+                <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg" role="group" aria-label="季節を選択">
+                    <button type="button" data-season="spring" onclick="selectSeason('spring')" class="season-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer">
+                        <span>🌸</span><span>春</span>
+                    </button>
+                    <button type="button" data-season="summer" onclick="selectSeason('summer')" class="season-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer">
+                        <span>🌿</span><span>夏</span>
+                    </button>
+                    <button type="button" data-season="autumn" onclick="selectSeason('autumn')" class="season-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer">
+                        <span>🍂</span><span>秋</span>
+                    </button>
+                    <button type="button" data-season="winter" onclick="selectSeason('winter')" class="season-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white text-rose-700 shadow-xs transition flex items-center gap-1 cursor-pointer">
+                        <span>❄️</span><span>冬</span>
+                    </button>
+                </div>
+
+                <!-- 配合再提案ボタン -->
+                <button type="button" onclick="generateHarmonizedPalette()" class="px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles text-[11px] text-amber-300"></i>
+                    <span>バランス良く再提案</span>
+                </button>
+            </div>
+
+            <!-- 季節ごとのおすすめ色・組み合わせガイド -->
+            <div id="season-guide-box" class="bg-amber-50/80 border border-amber-200/70 rounded-lg px-2.5 py-1.5 text-xs">
+                <!-- JavaScriptで更新 -->
+            </div>
+        </section>
+
+        <!-- カラーパレット（2〜5色切り替え可） -->
+        <section class="space-y-1 shrink-0">
+            <div class="flex items-center justify-between gap-2 px-0.5 flex-wrap">
+                <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-xs font-bold text-slate-700">カラーパレット</h2>
+                    <div class="inline-flex bg-slate-200/80 p-0.5 rounded-lg" id="color-count-selector" role="group" aria-label="色数を選択">
+                        <button type="button" data-count="2" onclick="selectColorCount(2)" class="count-btn px-2 py-0.5 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">2色</button>
+                        <button type="button" data-count="3" onclick="selectColorCount(3)" class="count-btn px-2 py-0.5 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">3色</button>
+                        <button type="button" data-count="4" onclick="selectColorCount(4)" class="count-btn px-2 py-0.5 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">4色</button>
+                        <button type="button" data-count="5" onclick="selectColorCount(5)" class="count-btn px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-slate-800 shadow-2xs transition cursor-pointer">5色</button>
+                    </div>
+                    <span class="text-[10px] text-slate-500" id="ratio-label">面積比 70 : 25 : 5</span>
+                </div>
+
+                <button type="button" onclick="copyAllHex()" class="text-[10px] text-slate-500 hover:text-slate-800 font-medium flex items-center gap-1 px-2 py-0.5 rounded-md hover:bg-slate-200/60 transition cursor-pointer">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>全色コピー</span>
+                </button>
+            </div>
+
+            <div id="palette-container" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                <!-- JavaScriptで動的に生成 -->
+            </div>
+        </section>
+
+        <!-- 仕上がりプレビュー＆診断コメント -->
+        <section class="bg-white rounded-xl border border-slate-200/90 shadow-xs p-2.5 flex-1 min-h-[125px] flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-700">仕上がりイメージ</span>
+                    <span class="text-[10px] text-slate-400 hidden sm:inline">（手持ちの布は 🔒 で固定できます）</span>
+                </div>
+                <div class="inline-flex bg-slate-100 p-0.5 rounded-lg">
+                    <button type="button" data-mode="muffler" onclick="selectPreviewMode('muffler')" class="mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-800 shadow-2xs transition cursor-pointer">マフラー帯</button>
+                    <button type="button" data-mode="patchwork" onclick="selectPreviewMode('patchwork')" class="mode-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">パッチワーク</button>
+                    <button type="button" data-mode="stripes" onclick="selectPreviewMode('stripes')" class="mode-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">ボーダー</button>
+                </div>
+            </div>
+
+            <div id="preview-stage" class="flex-1 flex items-center justify-center bg-slate-50/90 rounded-lg border border-dashed border-slate-200 px-3 py-1.5 min-h-[64px]">
+                <!-- JavaScriptで描画 -->
+            </div>
+
+            <p id="advice-text" class="text-[11px] text-slate-600 leading-snug bg-slate-50 rounded-lg px-2.5 py-1.5 border border-slate-100">
+                <!-- JavaScriptで更新 -->
+            </p>
+        </section>
+    </main>
+
+    <!-- 説明モーダル（基本ルール・素材合わせ・用語集） -->
+    <div id="guide-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-2xs p-3" onclick="if(event.target === this) closeGuideModal()">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88dvh] overflow-y-auto shadow-xl border border-slate-200 p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-sky-600"></i>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-900">配色とリメイクの基本ガイド</h2>
+                </div>
+                <button type="button" onclick="closeGuideModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer" aria-label="閉じる">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-700 leading-relaxed">
+                <div class="bg-rose-50/70 border border-rose-100 rounded-xl p-3 space-y-1">
+                    <h3 class="font-bold text-rose-900">1. たくさん色を使ってもまとまるコツ（面積比とトーン）</h3>
+                    <p>色数を増やしてもごちゃごちゃしない秘訣は、<strong>「広い面積（70%）」を主役と馴染み色</strong>にし、<strong>「小さな面積（5〜10%）」だけアクセント</strong>にすることです。さらに、原色よりも少し落ち着いた「くすみ・ニュアンス系」に寄せると、普段の服にも合わせやすくなります。</p>
+                </div>
+
+                <div class="bg-sky-50/70 border border-sky-100 rounded-xl p-3 space-y-1">
+                    <h3 class="font-bold text-sky-900">2. 素材の組み合わせと家庭用ミシンのポイント</h3>
+                    <p>ボアやフリースのような毛足のある生地と、綿やリネンなどの平らな布地を混ぜると、色数が少なくても立体感が出ます。家庭用ミシンで縫うときは、縫い目を少し大きめ（2.5〜3mm）にし、重なる部分は押さえをゆっくり進めるときれいに仕上がります。</p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 space-y-2">
+                    <h3 class="font-bold text-slate-900">3. よく出てくる用語のやさしい意味</h3>
+                    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div class="bg-white p-2 rounded-lg border border-slate-100">
+                            <dt class="font-bold text-slate-800">トーン</dt>
+                            <dd class="text-[11px] text-slate-600 mt-0.5">色の「明るさ」と「鮮やかさ」を合わせた雰囲気のこと。揃えると統一感が出ます。</dd>
+                        </div>
+                        <div class="bg-white p-2 rounded-lg border border-slate-100">
+                            <dt class="font-bold text-slate-800">スカラップ</dt>
+                            <dd class="text-[11px] text-slate-600 mt-0.5">貝殻のように連続した波型のふち飾りのこと。端につけるとやさしい個性が出ます。</dd>
+                        </div>
+                        <div class="bg-white p-2 rounded-lg border border-slate-100">
+                            <dt class="font-bold text-slate-800">タッセル</dt>
+                            <dd class="text-[11px] text-slate-600 mt-0.5">糸やコードの束をまとめて作る房（ふさ）飾りのこと。マフラーの端のアクセントになります。</dd>
+                        </div>
+                        <div class="bg-white p-2 rounded-lg border border-slate-100">
+                            <dt class="font-bold text-slate-800">ニュートラルカラー</dt>
+                            <dd class="text-[11px] text-slate-600 mt-0.5">生成り・ベージュ・グレー・紺など、他の色とぶつかりにくく間をつなぐ色。</dd>
+                        </div>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-1">
+                <button type="button" onclick="closeGuideModal()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition cursor-pointer">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-3.5 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+        コピーしました
+    </div>
+
+    <script>
+        // 季節ごとのプロファイル（シンプルで合わせやすく、さりげなく個性が出るトーン設計）
+        const seasonProfiles = {
+            spring: {
+                label: '春',
+                satRange: [24, 46],
+                lightRange: [58, 78],
+                neutralHexes: ['#F3EFE6', '#E5DDD0', '#D8CFC2', '#8C9BA5'],
+                accentHueShift: [140, 210, 320],
+                description: 'やわらかな日差しに合う、軽やかでくすみすぎない明るめトーンです。',
+                recommendedColors: 'ピスタチオ・ミモザイエロー・桜ベージュ・ライトデニム',
+                recommendedCombo: '生成りやライトグレーをベースに、淡いグリーンやミモザを少し効かせると春らしく軽やかになります。'
+            },
+            summer: {
+                label: '夏',
+                satRange: [20, 42],
+                lightRange: [50, 74],
+                neutralHexes: ['#ECEFF1', '#D6DEE3', '#9FB0BC', '#5C6F7B'],
+                accentHueShift: [165, 200, 345],
+                description: '涼しげでクリーンな空気感をつくる、澄んだスモーキー＆ペールトーンです。',
+                recommendedColors: 'スモーキーブルー・アイスグレー・セージグリーン・ソフトラベンダー',
+                recommendedCombo: '白〜ライトグレーの余白を活かしながら、くすみブルーやセージを合わせるとすっきり上品にまとまります。'
+            },
+            autumn: {
+                label: '秋',
+                satRange: [28, 52],
+                lightRange: [38, 62],
+                neutralHexes: ['#EAE3D6', '#C8B9A6', '#8A7968', '#4A4238'],
+                accentHueShift: [30, 145, 195],
+                description: '深みのある落ち着いた色合いで、大人っぽく個性が出るアース＆ニュアンス調です。',
+                recommendedColors: 'テラコッタ・オリーブ・マスタード・ウォームチャコール',
+                recommendedCombo: '温かみのあるベージュやブラウンを土台に、オリーブやマスタードを少し混ぜると落ち着いた個性が出ます。'
+            },
+            winter: {
+                label: '冬',
+                satRange: [26, 50],
+                lightRange: [34, 76],
+                neutralHexes: ['#EFECE6', '#C9C4BC', '#6B7280', '#2F3640'],
+                accentHueShift: [35, 195, 330],
+                description: 'コートやニットに映えつつ派手すぎない、深みと軽やかさのコントラスト配分です。',
+                recommendedColors: 'スモーキーローズ・生成り・スレートブルー・アンティーク山吹',
+                recommendedCombo: '生成りやチャコールで抜け感を作り、くすみローズやスレートブルーを合わせると重くなりすぎず個性的になります。'
+            }
+        };
+
+        // 色数ごとの役割＆面積比定義（2色〜5色）
+        const colorCountConfigs = {
+            2: {
+                ratioText: '面積比 約70 : 30（シンプル2色）',
+                roles: [
+                    { name: '主役ベース (70%)', weight: 70 },
+                    { name: '引き立て・つなぎ (30%)', weight: 30 }
+                ]
+            },
+            3: {
+                ratioText: '面積比 約65 : 25 : 10（基本3色）',
+                roles: [
+                    { name: '主役ベース (65%)', weight: 65 },
+                    { name: 'つなぎ色 (25%)', weight: 25 },
+                    { name: 'アクセント (10%)', weight: 10 }
+                ]
+            },
+            4: {
+                ratioText: '面積比 約45 : 20 : 20 : 15',
+                roles: [
+                    { name: '主役ベース (45%)', weight: 45 },
+                    { name: 'つなぎ色 (20%)', weight: 20 },
+                    { name: 'サブ布地 (20%)', weight: 20 },
+                    { name: 'アクセント (15%)', weight: 15 }
+                ]
+            },
+            5: {
+                ratioText: '面積比 70 : 25 : 5（多色バランス）',
+                roles: [
+                    { name: '主役ベース (40%)', weight: 40 },
+                    { name: 'つなぎ色 (30%)', weight: 30 },
+                    { name: 'サブ布地① (15%)', weight: 15 },
+                    { name: 'サブ布地② (10%)', weight: 10 },
+                    { name: 'アクセント (5%)', weight: 5 }
+                ]
+            }
+        };
+
+        // アプリ状態
+        let state = {
+            season: 'winter',
+            previewMode: 'muffler',
+            colorCount: 5,
+            colors: [
+                { hex: '#C84B7A', name: 'スモーキーローズボア', role: '主役ベース (40%)', locked: true, texture: 'boa' },
+                { hex: '#EFECE6', name: '生成りフリース', role: 'つなぎ色 (30%)', locked: true, texture: 'boa' },
+                { hex: '#3B6E8C', name: 'スレートブルー布', role: 'サブ布地① (15%)', locked: false, texture: 'fabric' },
+                { hex: '#D48A9E', name: 'ダスティピンク布', role: 'サブ布地② (10%)', locked: false, texture: 'fabric' },
+                { hex: '#D99B38', name: 'アンティーク山吹', role: 'アクセント (5%)', locked: false, texture: 'fabric' }
+            ]
+        };
+
+        // --- 色変換＆名称ヘルパー ---
+        function hexToHsl(hex) {
+            let clean = hex.replace('#', '');
+            if (clean.length === 3) {
+                clean = clean.split('').map(ch => ch + ch).join('');
+            }
+            const r = parseInt(clean.substring(0, 2), 16) / 255;
+            const g = parseInt(clean.substring(2, 4), 16) / 255;
+            const b = parseInt(clean.substring(4, 6), 16) / 255;
+
+            const max = Math.max(r, g, b);
+            const min = Math.min(r, g, b);
+            let h = 0, s = 0;
+            const l = (max + min) / 2;
+
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h *= 60;
+            }
+            return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+        }
+
+        function hslToHex(h, s, l) {
+            h = ((h % 360) + 360) % 360;
+            s = Math.max(0, Math.min(100, s)) / 100;
+            l = Math.max(0, Math.min(100, l)) / 100;
+
+            const c = (1 - Math.abs(2 * l - 1)) * s;
+            const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+            const m = l - c / 2;
+            let rPrime = 0, gPrime = 0, bPrime = 0;
+
+            if (h < 60) { rPrime = c; gPrime = x; }
+            else if (h < 120) { rPrime = x; gPrime = c; }
+            else if (h < 180) { gPrime = c; bPrime = x; }
+            else if (h < 240) { gPrime = x; bPrime = c; }
+            else if (h < 300) { rPrime = x; bPrime = c; }
+            else { rPrime = c; bPrime = x; }
+
+            const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+            return `#${toHex(rPrime)}${toHex(gPrime)}${toHex(bPrime)}`;
+        }
+
+        function getApproxColorName(hex) {
+            const { h, s, l } = hexToHsl(hex);
+            if (l >= 88) return 'オフホワイト';
+            if (l <= 18) return 'チャコール';
+            if (s < 16) {
+                if (l > 72) return 'ライトグレー';
+                if (l > 45) return 'スモーキーグレー';
+                return 'ダークグレー';
+            }
+            const prefix = s < 38 ? 'くすみ' : (l > 68 ? 'ソフト' : '');
+            if (h < 15 || h >= 345) return `${prefix}ローズ`;
+            if (h < 38) return l < 48 ? 'テラコッタ' : `${prefix}アプリコット`;
+            if (h < 62) return l < 55 ? 'マスタード' : `${prefix}クリーム`;
+            if (h < 155) return `${prefix}グリーン`;
+            if (h < 205) return `${prefix}ブルーグリーン`;
+            if (h < 255) return `${prefix}ブルー`;
+            if (h < 305) return `${prefix}ラベンダー`;
+            return `${prefix}ローズピンク`;
+        }
+
+        function isLightColor(hex) {
+            const { l } = hexToHsl(hex);
+            return l > 62;
+        }
+
+        // --- バランス良く色を自動生成 ---
+        function generateHarmonizedPalette() {
+            const profile = seasonProfiles[state.season];
+            const count = state.colorCount;
+            const roleDefs = colorCountConfigs[count].roles;
+            const activeColors = state.colors.slice(0, count);
+            const anchorColor = activeColors.find(c => c.locked) || activeColors[0];
+            const anchorHsl = hexToHsl(anchorColor.hex);
+            const randRange = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+            const [minS, maxS] = profile.satRange;
+            const [minL, maxL] = profile.lightRange;
+
+            state.colors = activeColors.map((slot, index) => {
+                const roleLabel = roleDefs[index].name;
+                if (slot.locked) {
+                    return { ...slot, role: roleLabel };
+                }
+
+                let newH, newS, newL;
+
+                if (count === 2) {
+                    if (index === 0) {
+                        newH = randRange(0, 359);
+                        newS = randRange(minS, maxS);
+                        newL = randRange(minL, maxL);
+                    } else {
+                        if (Math.random() < 0.5) {
+                            const neutralHex = profile.neutralHexes[randRange(0, profile.neutralHexes.length - 1)];
+                            return { ...slot, role: roleLabel, hex: neutralHex, name: getApproxColorName(neutralHex) };
+                        }
+                        newH = (anchorHsl.h + randRange(25, 65)) % 360;
+                        newS = Math.max(18, Math.min(46, Math.round((anchorHsl.s + randRange(minS, maxS)) / 2)));
+                        newL = anchorHsl.l > 60 ? randRange(38, 56) : randRange(65, 80);
+                    }
+                } else if (count === 3) {
+                    if (index === 0) {
+                        newH = randRange(0, 359);
+                        newS = randRange(minS, maxS);
+                        newL = randRange(minL, maxL);
+                    } else if (index === 1) {
+                        const neutralHex = profile.neutralHexes[randRange(0, profile.neutralHexes.length - 1)];
+                        return { ...slot, role: roleLabel, hex: neutralHex, name: getApproxColorName(neutralHex) };
+                    } else {
+                        const shift = profile.accentHueShift[randRange(0, profile.accentHueShift.length - 1)];
+                        newH = (anchorHsl.h + shift + randRange(-12, 12)) % 360;
+                        newS = Math.min(58, randRange(minS + 4, maxS + 6));
+                        newL = randRange(46, 66);
+                    }
+                } else {
+                    if (index === 0) {
+                        newH = randRange(0, 359);
+                        newS = randRange(minS, maxS);
+                        newL = randRange(minL, maxL);
+                    } else if (index === 1) {
+                        const neutralHex = profile.neutralHexes[randRange(0, profile.neutralHexes.length - 1)];
+                        return { ...slot, role: roleLabel, hex: neutralHex, name: getApproxColorName(neutralHex) };
+                    } else if (index === 2) {
+                        newH = (anchorHsl.h + randRange(125, 205)) % 360;
+                        newS = Math.round((Math.min(anchorHsl.s, 55) + randRange(minS, maxS)) / 2);
+                        newL = Math.round((anchorHsl.l + randRange(minL, maxL)) / 2);
+                    } else if (index === 3) {
+                        newH = (anchorHsl.h + randRange(-25, 35)) % 360;
+                        newS = randRange(minS, Math.min(maxS, 48));
+                        newL = randRange(minL, Math.min(maxL + 6, 82));
+                    } else {
+                        const shift = profile.accentHueShift[randRange(0, profile.accentHueShift.length - 1)];
+                        newH = (anchorHsl.h + shift + randRange(-12, 12)) % 360;
+                        newS = Math.min(60, randRange(minS + 6, maxS + 8));
+                        newL = randRange(46, 66);
+                    }
+                }
+
+                const newHex = hslToHex(newH, newS, newL);
+                return {
+                    ...slot,
+                    role: roleLabel,
+                    hex: newHex,
+                    name: getApproxColorName(newHex)
+                };
+            });
+
+            renderAll();
+        }
+
+        // --- UI操作 ---
+        function selectSeason(season) {
+            state.season = season;
+            document.querySelectorAll('.season-btn').forEach(btn => {
+                if (btn.dataset.season === season) {
+                    btn.className = 'season-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white text-rose-700 shadow-2xs transition flex items-center gap-1 cursor-pointer';
+                } else {
+                    btn.className = 'season-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer';
+                }
+            });
+            generateHarmonizedPalette();
+            showToast(`${seasonProfiles[season].label}の季節感に合わせて配合しました`);
+        }
+
+        function selectColorCount(count) {
+            state.colorCount = count;
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                if (Number(btn.dataset.count) === count) {
+                    btn.className = 'count-btn px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-slate-800 shadow-2xs transition cursor-pointer';
+                } else {
+                    btn.className = 'count-btn px-2 py-0.5 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                }
+            });
+
+            const defaultExtras = [
+                { hex: '#C84B7A', name: 'スモーキーローズボア', role: '主役ベース', locked: false, texture: 'boa' },
+                { hex: '#EFECE6', name: '生成りフリース', role: 'つなぎ色', locked: false, texture: 'boa' },
+                { hex: '#3B6E8C', name: 'スレートブルー布', role: 'サブ布地①', locked: false, texture: 'fabric' },
+                { hex: '#D48A9E', name: 'ダスティピンク布', role: 'サブ布地②', locked: false, texture: 'fabric' },
+                { hex: '#D99B38', name: 'アンティーク山吹', role: 'アクセント', locked: false, texture: 'fabric' }
+            ];
+            while (state.colors.length < count) {
+                const fallback = defaultExtras[state.colors.length] || defaultExtras[0];
+                state.colors.push({ ...fallback });
+            }
+
+            generateHarmonizedPalette();
+            showToast(`${count}色パレットに切り替えました`);
+        }
+
+        function selectPreviewMode(mode) {
+            state.previewMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                if (btn.dataset.mode === mode) {
+                    btn.className = 'mode-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-800 shadow-2xs transition cursor-pointer';
+                } else {
+                    btn.className = 'mode-btn px-2 py-0.5 rounded-md text-[11px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                }
+            });
+            renderPreview();
+        }
+
+        function toggleLock(index) {
+            if (!state.colors[index]) return;
+            state.colors[index].locked = !state.colors[index].locked;
+            renderPaletteCards();
+            showToast(state.colors[index].locked ? `${state.colors[index].name} を固定しました` : '固定を解除しました');
+        }
+
+        function toggleTexture(index) {
+            if (!state.colors[index]) return;
+            state.colors[index].texture = state.colors[index].texture === 'boa' ? 'fabric' : 'boa';
+            renderPaletteCards();
+            renderPreview();
+        }
+
+        function updateColorHex(index, newHex) {
+            if (!state.colors[index] || !/^#[0-9A-Fa-f]{6}$/.test(newHex)) return;
+            const upper = newHex.toUpperCase();
+            state.colors[index].hex = upper;
+            state.colors[index].name = getApproxColorName(upper);
+            renderPaletteCards();
+            renderPreview();
+            renderAdvice();
+        }
+
+        function copySingleHex(hex) {
+            const tempArea = document.createElement('textarea');
+            tempArea.value = hex;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+            showToast(`${hex} をコピーしました`);
+        }
+
+        function copyAllHex() {
+            const activeColors = state.colors.slice(0, state.colorCount);
+            const text = activeColors.map(c => `${c.role}: ${c.hex} (${c.name})`).join('\n');
+            const tempArea = document.createElement('textarea');
+            tempArea.value = text;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+            showToast(`${state.colorCount}色のカラーパレット情報をコピーしました`);
+        }
+
+        function loadHandmadePreset() {
+            state.season = 'winter';
+            state.colorCount = 5;
+            state.colors = [
+                { hex: '#C84B7A', name: 'スモーキーローズボア', role: '主役ベース (40%)', locked: true, texture: 'boa' },
+                { hex: '#EFECE6', name: '生成りフリース', role: 'つなぎ色 (30%)', locked: true, texture: 'boa' },
+                { hex: '#3B6E8C', name: 'スレートブルー布', role: 'サブ布地① (15%)', locked: false, texture: 'fabric' },
+                { hex: '#D48A9E', name: 'ダスティピンク布', role: 'サブ布地② (10%)', locked: false, texture: 'fabric' },
+                { hex: '#D99B38', name: 'アンティーク山吹', role: 'アクセント (5%)', locked: false, texture: 'fabric' }
+            ];
+            document.querySelectorAll('.count-btn').forEach(btn => {
+                if (Number(btn.dataset.count) === 5) {
+                    btn.className = 'count-btn px-2 py-0.5 rounded-md text-[10px] font-bold bg-white text-slate-800 shadow-2xs transition cursor-pointer';
+                } else {
+                    btn.className = 'count-btn px-2 py-0.5 rounded-md text-[10px] font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                }
+            });
+            document.querySelectorAll('.season-btn').forEach(btn => {
+                if (btn.dataset.season === 'winter') {
+                    btn.className = 'season-btn px-2.5 py-1 rounded-md text-xs font-bold bg-white text-rose-700 shadow-2xs transition flex items-center gap-1 cursor-pointer';
+                } else {
+                    btn.className = 'season-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1 cursor-pointer';
+                }
+            });
+            renderAll();
+            showToast('マフラーの初期配色がセットされました');
+        }
+
+        function openGuideModal() {
+            const modal = document.getElementById('guide-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeGuideModal() {
+            const modal = document.getElementById('guide-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 1800);
+        }
+
+        // --- レンダリング ---
+        function renderPaletteCards() {
+            const container = document.getElementById('palette-container');
+            const ratioLabel = document.getElementById('ratio-label');
+            const count = state.colorCount;
+            if (ratioLabel && colorCountConfigs[count]) {
+                ratioLabel.textContent = colorCountConfigs[count].ratioText;
+            }
+
+            const gridColsClass = {
+                2: 'grid-cols-2 sm:grid-cols-2',
+                3: 'grid-cols-3 sm:grid-cols-3',
+                4: 'grid-cols-2 sm:grid-cols-4',
+                5: 'grid-cols-2 sm:grid-cols-5'
+            }[count] || 'grid-cols-2 sm:grid-cols-5';
+            container.className = `grid ${gridColsClass} gap-1.5`;
+            container.innerHTML = '';
+
+            const activeColors = state.colors.slice(0, count);
+            activeColors.forEach((color, idx) => {
+                const light = isLightColor(color.hex);
+                const textColorClass = light ? 'text-slate-800' : 'text-white';
+                const texClass = color.texture === 'boa' ? 'boa-texture' : 'fabric-texture';
+
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl border ${color.locked ? 'border-slate-400 ring-1 ring-slate-300' : 'border-slate-200/90'} shadow-2xs overflow-hidden flex flex-col`;
+                card.innerHTML = `
+                    <div style="background-color: ${color.hex};" class="h-12 sm:h-14 w-full color-transition ${texClass} p-1.5 flex items-start justify-between relative">
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${light ? 'bg-black/10 text-slate-800' : 'bg-black/25 text-white'} truncate max-w-[72%]">
+                            ${color.role}
+                        </span>
+                        <button type="button" onclick="toggleLock(${idx})" class="w-6 h-6 rounded-md ${color.locked ? 'bg-slate-900 text-white' : 'bg-white/80 text-slate-700 hover:bg-white'} flex items-center justify-center shadow-2xs transition cursor-pointer" title="${color.locked ? '固定中（クリックで解除）' : 'この色を固定する'}">
+                            <i class="fa-solid ${color.locked ? 'fa-lock' : 'fa-lock-open'} text-[10px]"></i>
+                        </button>
+                    </div>
+                    <div class="p-1.5 space-y-1 bg-white">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[11px] font-bold text-slate-800 truncate">${color.name}</span>
+                            <button type="button" onclick="toggleTexture(${idx})" class="text-[9px] px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 shrink-0 cursor-pointer" title="質感（ボア/布地）を切り替え">
+                                ${color.texture === 'boa' ? 'ボア' : '布地'}
+                            </button>
+                        </div>
+                        <div class="flex items-center justify-between gap-1">
+                            <button type="button" onclick="copySingleHex('${color.hex}')" class="text-[10px] font-mono text-slate-500 hover:text-slate-800 truncate cursor-pointer" title="カラーコードをコピー">
+                                ${color.hex}
+                            </button>
+                            <label class="relative w-5 h-5 rounded border border-slate-200 overflow-hidden cursor-pointer shrink-0" title="色を手動で微調整">
+                                <span style="background-color: ${color.hex};" class="block w-full h-full ${textColorClass}"></span>
+                                <input type="color" value="${color.hex}" onchange="updateColorHex(${idx}, this.value)" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+                            </label>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function renderPreview() {
+            const stage = document.getElementById('preview-stage');
+            const count = state.colorCount;
+            const c = state.colors.slice(0, count);
+            const getTex = idx => c[idx] && c[idx].texture === 'boa' ? 'boa-texture' : 'fabric-texture';
+
+            const weightsByCount = {
+                2: [70, 30],
+                3: [65, 25, 10],
+                4: [45, 20, 20, 15],
+                5: [40, 30, 15, 10, 5]
+            };
+            const weights = weightsByCount[count] || [40, 30, 15, 10, 5];
+
+            if (state.previewMode === 'muffler') {
+                const segmentsHtml = c.map((col, idx) => {
+                    const w = weights[idx];
+                    const isLast = idx === c.length - 1;
+                    const accentBadge = (count >= 3 && isLast)
+                        ? `<div class="flex items-center gap-1">
+                               <div style="background-color: ${col.hex};" class="w-3 h-3 rounded-full border border-white shadow-2xs color-transition"></div>
+                               <div style="border-color: ${col.hex};" class="w-3.5 h-1 border-b-2 border-dotted color-transition"></div>
+                           </div>`
+                        : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white">${w}%</span>`;
+                    const borderClass = idx > 0 ? 'border-l border-dashed border-black/15' : '';
+                    return `<div style="width: ${w}%; background-color: ${col.hex};" class="h-full color-transition ${getTex(idx)} ${borderClass} flex items-center justify-center">${accentBadge}</div>`;
+                }).join('');
+
+                const noteColor = (count >= 3 ? c[c.length - 1] : c[1]).hex;
+                const noteText = count === 2
+                    ? '2色だけでも質感（ボア×布地）を変えると奥行きが出ます'
+                    : count === 3
+                        ? '3色のうち1色を小さな差し色にすると全体が引き締まります'
+                        : 'アクセント色をボタンやステッチに効かせると全体が引き締まります';
+
+                stage.innerHTML = `
+                    <div class="w-full max-w-xl flex flex-col items-center gap-1">
+                        <div class="w-full h-9 sm:h-11 rounded-xl shadow-2xs overflow-hidden flex border border-white ring-1 ring-slate-200/80">
+                            ${segmentsHtml}
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[10px] text-slate-500">
+                            <span style="background-color: ${noteColor};" class="w-2 h-2 rounded-full inline-block border border-black/10 shrink-0"></span>
+                            <span>${noteText}</span>
+                        </div>
+                    </div>
+                `;
+            } else if (state.previewMode === 'patchwork') {
+                if (count === 2) {
+                    stage.innerHTML = `
+                        <div class="w-full max-w-md h-16 sm:h-20 rounded-xl overflow-hidden shadow-2xs border border-white grid grid-cols-10 gap-1 bg-white">
+                            <div style="background-color: ${c[0].hex};" class="col-span-7 color-transition ${getTex(0)} rounded-l-lg flex items-end p-1.5">
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white">主役 70%</span>
+                            </div>
+                            <div style="background-color: ${c[1].hex};" class="col-span-3 color-transition ${getTex(1)} rounded-r-lg flex items-end p-1.5">
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white">30%</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (count === 3) {
+                    stage.innerHTML = `
+                        <div class="w-full max-w-md h-16 sm:h-20 rounded-xl overflow-hidden shadow-2xs border border-white grid grid-cols-10 gap-1 bg-white">
+                            <div style="background-color: ${c[0].hex};" class="col-span-6 color-transition ${getTex(0)} rounded-l-lg flex items-end p-1.5">
+                                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/25 text-white">主役 65%</span>
+                            </div>
+                            <div style="background-color: ${c[1].hex};" class="col-span-3 color-transition ${getTex(1)} flex items-end p-1.5">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">つなぎ 25%</span>
+                            </div>
+                            <div style="background-color: ${c[2].hex};" class="col-span-1 color-transition ${getTex(2)} rounded-r-lg flex items-end justify-center pb-1">
+                                <span class="text-[8px] font-bold text-white drop-shadow">10%</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (count === 4) {
+                    stage.innerHTML = `
+                        <div class="w-full max-w-md h-16 sm:h-20 rounded-xl overflow-hidden shadow-2xs border border-white grid grid-cols-12 grid-rows-6 gap-1 bg-white">
+                            <div style="background-color: ${c[0].hex};" class="col-span-6 row-span-6 color-transition ${getTex(0)} rounded-l-lg flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">主役 45%</span>
+                            </div>
+                            <div style="background-color: ${c[1].hex};" class="col-span-6 row-span-3 color-transition ${getTex(1)} rounded-tr-lg flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">つなぎ 20%</span>
+                            </div>
+                            <div style="background-color: ${c[2].hex};" class="col-span-4 row-span-3 color-transition ${getTex(2)} flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">20%</span>
+                            </div>
+                            <div style="background-color: ${c[3].hex};" class="col-span-2 row-span-3 color-transition ${getTex(3)} rounded-br-lg flex items-end justify-center pb-0.5">
+                                <span class="text-[8px] font-bold text-white drop-shadow">15%</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    stage.innerHTML = `
+                        <div class="w-full max-w-md h-16 sm:h-20 rounded-xl overflow-hidden shadow-2xs border border-white grid grid-cols-12 grid-rows-6 gap-1 bg-white">
+                            <div style="background-color: ${c[0].hex};" class="col-span-6 row-span-6 color-transition ${getTex(0)} rounded-l-lg flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">主役 40%</span>
+                            </div>
+                            <div style="background-color: ${c[1].hex};" class="col-span-6 row-span-3 color-transition ${getTex(1)} rounded-tr-lg flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">つなぎ 30%</span>
+                            </div>
+                            <div style="background-color: ${c[2].hex};" class="col-span-3 row-span-3 color-transition ${getTex(2)} flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">15%</span>
+                            </div>
+                            <div style="background-color: ${c[3].hex};" class="col-span-2 row-span-3 color-transition ${getTex(3)} flex items-end p-1">
+                                <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-black/25 text-white">10%</span>
+                            </div>
+                            <div style="background-color: ${c[4].hex};" class="col-span-1 row-span-3 color-transition ${getTex(4)} rounded-br-lg flex items-end justify-center pb-0.5">
+                                <span class="text-[8px] font-bold text-white drop-shadow">5%</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                const stripesHtml = c.map((col, idx) => {
+                    return `<div style="height: ${weights[idx]}%; background-color: ${col.hex};" class="w-full color-transition ${getTex(idx)}"></div>`;
+                }).join('');
+                stage.innerHTML = `
+                    <div class="w-full max-w-md h-16 sm:h-20 rounded-xl overflow-hidden shadow-2xs border border-white flex flex-col">
+                        ${stripesHtml}
+                    </div>
+                `;
+            }
+        }
+
+        function renderAdvice() {
+            const profile = seasonProfiles[state.season];
+            const guideBox = document.getElementById('season-guide-box');
+            if (guideBox) {
+                guideBox.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-amber-950">
+                        <span class="font-bold shrink-0 flex items-center gap-1">
+                            <i class="fa-solid fa-lightbulb text-amber-500"></i>
+                            ${profile.label}のおすすめ：
+                        </span>
+                        <span class="text-amber-900/90">${profile.recommendedColors}</span>
+                    </div>
+                    <p class="text-[11px] text-amber-900/80 mt-0.5 leading-snug">
+                        ${profile.recommendedCombo}
+                    </p>
+                `;
+            }
+
+            const adviceEl = document.getElementById('advice-text');
+            const c = state.colors.slice(0, state.colorCount);
+            const summaryText = state.colorCount === 2
+                ? `「${c[0].name}」と「${c[1].name}」の2色にしぼることで、シンプルで合わせやすい仕上がりになります。`
+                : state.colorCount === 3
+                    ? `「${c[0].name}」を軸に「${c[1].name}」と「${c[2].name}」を合わせ、すっきり個性が出ます。`
+                    : `「${c[0].name}」と「${c[1].name}」が土台を作るため、${state.colorCount}色でもまとまりやすくなります。`;
+            adviceEl.innerHTML = `
+                <strong class="text-slate-800">${profile.label}の調和：</strong>
+                ${profile.description} ${summaryText}
+            `;
+        }
+
+        function renderAll() {
+            renderPaletteCards();
+            renderPreview();
+            renderAdvice();
+        }
+
+        // 初期描画
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAll();
+        });
+    </script>
+</body>
+</html>
