@@ -14,7 +14,6 @@
     body {
       font-family: 'Inter', 'Noto Sans JP', sans-serif;
     }
-    /* カスタムスクロールバー */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -58,13 +57,14 @@
           placeholder="タイトル、プロンプト内容、タグで検索..." 
           class="w-full pl-10 pr-10 py-2 bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl text-sm transition-all outline-none"
         >
-        <button id="clearSearchBtn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+        <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <!-- 新規作成ボタン -->
       <button 
+        type="button"
         onclick="openModal()" 
         class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-medium text-sm px-4 py-2.5 rounded-xl shadow-sm shadow-indigo-200 flex items-center gap-2 transition-all cursor-pointer"
       >
@@ -79,10 +79,10 @@
     
     <!-- サイドバー（ジャンル一覧） -->
     <aside class="w-full md:w-64 shrink-0">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm sticky top-22">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm sticky top-20">
         <div class="flex items-center justify-between mb-3 px-2">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">ジャンル</h2>
-          <button onclick="openCategoryModal()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1 cursor-pointer">
+          <button type="button" onclick="openCategoryModal()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center gap-1 cursor-pointer p-1">
             <i class="fa-solid fa-folder-plus"></i> 追加
           </button>
         </div>
@@ -95,6 +95,7 @@
         <div class="mt-6 pt-4 border-t border-slate-100 hidden md:block">
           <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 px-2">クイックフィルタ</h2>
           <button 
+            type="button"
             id="favFilterBtn"
             onclick="toggleFavoriteFilter()"
             class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
@@ -109,7 +110,7 @@
 
         <!-- データバックアップ -->
         <div class="mt-6 pt-4 border-t border-slate-100 hidden md:flex flex-col gap-2">
-          <button onclick="exportData()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer">
+          <button type="button" onclick="exportData()" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer">
             <i class="fa-solid fa-download"></i> データをエクスポート (JSON)
           </button>
           <label class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer">
@@ -132,9 +133,10 @@
         <!-- モバイル用お気に入りフィルタ＆ソート -->
         <div class="flex items-center gap-2">
           <button 
+            type="button"
             id="mobileFavFilterBtn"
             onclick="toggleFavoriteFilter()"
-            class="md:hidden px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 flex items-center gap-1.5"
+            class="md:hidden px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-600 flex items-center gap-1.5 cursor-pointer"
           >
             <i class="fa-solid fa-star text-amber-400"></i> お気に入り
           </button>
@@ -151,14 +153,14 @@
         <!-- プロンプトカードはJSで動的に生成 -->
       </div>
 
-      <!-- 空状態（検索結果なし等） -->
+      <!-- 空状態 -->
       <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-12 text-center my-4">
         <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
           <i class="fa-regular fa-folder-open"></i>
         </div>
-        <h3 class="text-base font-bold text-slate-800 mb-1">プロンプトが見つかりません</h3>
-        <p class="text-sm text-slate-500 mb-4">検索条件を変更するか、新しいプロンプトを作成してください。</p>
-        <button onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer">
+        <h3 class="text-base font-bold text-slate-800 mb-1">プロンプトがまだありません</h3>
+        <p class="text-sm text-slate-500 mb-4">「新規作成」ボタンから、よく使うAIへの指示文を登録しましょう。</p>
+        <button type="button" onclick="openModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-xl inline-flex items-center gap-2 transition-colors cursor-pointer">
           <i class="fa-solid fa-plus"></i> プロンプトを作成
         </button>
       </div>
@@ -170,7 +172,7 @@
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-100 overflow-hidden flex flex-col max-h-[90vh]">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 id="modalTitle" class="text-lg font-bold text-slate-800">新しいプロンプト</h3>
-        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors cursor-pointer">
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg transition-colors cursor-pointer">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
@@ -185,7 +187,7 @@
               type="text" 
               id="inputTitle" 
               required 
-              placeholder="例：ブログ記事の構成案作成"
+              placeholder="例：1週間の献立作成"
               class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
             >
           </div>
@@ -205,13 +207,13 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label class="block text-xs font-bold text-slate-700">プロンプト（AIへの指示文） <span class="text-rose-500">*</span></label>
-            <span class="text-[11px] text-slate-400">変数には [テーマ] のように括弧を使うと便利です</span>
+            <span class="text-[11px] text-slate-400">変数には [材料] のように括弧を使うと便利です</span>
           </div>
           <textarea 
             id="inputContent" 
             required 
             rows="7" 
-            placeholder="あなたはプロの編集者です。以下のテーマについて、読者の興味を引くブログ記事の構成案を作成してください。&#10;&#10;テーマ：[ここにテーマを入力]"
+            placeholder="冷蔵庫にある以下の食材を使った、簡単で美味しい夕食のレシピを3つ提案してください。&#10;&#10;食材：[ここに食材を入力]"
             class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none leading-relaxed font-mono"
           ></textarea>
         </div>
@@ -221,16 +223,16 @@
           <input 
             type="text" 
             id="inputTags" 
-            placeholder="例：ChatGPT, ブログ, SEO, 構成案"
+            placeholder="例：時短, 夕食, レシピ"
             class="w-full px-3.5 py-2 border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
           >
         </div>
 
-        <div class="pt-2 flex items-center justify-between gap-3 border-t border-slate-100">
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
           <span id="draftStatusText" class="text-xs text-slate-400 flex items-center gap-1.5">
             <i class="fa-regular fa-floppy-disk"></i> 入力内容は自動で下書き保存されます
           </span>
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 ml-auto">
             <button type="button" onclick="discardDraftAndClose()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer">
               破棄して閉じる
             </button>
@@ -248,7 +250,7 @@
     <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-100 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
         <h3 class="text-base font-bold text-slate-800">ジャンルの追加・管理</h3>
-        <button onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
+        <button type="button" onclick="closeCategoryModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -277,7 +279,7 @@
     </div>
   </div>
 
-  <!-- 削除確認モーダル（alert/confirm代替） -->
+  <!-- 削除確認モーダル -->
   <div id="deleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 text-center">
       <div class="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto mb-3 text-xl">
@@ -286,10 +288,10 @@
       <h3 class="text-base font-bold text-slate-800 mb-1">プロンプトを削除しますか？</h3>
       <p class="text-xs text-slate-500 mb-5">この操作は取り消せません。</p>
       <div class="flex gap-3 justify-center">
-        <button onclick="closeDeleteModal()" class="flex-1 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+        <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
           キャンセル
         </button>
-        <button id="confirmDeleteBtn" class="flex-1 py-2 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer">
+        <button type="button" id="confirmDeleteBtn" class="flex-1 py-2 rounded-xl text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer">
           削除する
         </button>
       </div>
@@ -308,8 +310,33 @@
     const STORAGE_KEY_CATEGORIES = 'promptvault_categories_v2';
     const STORAGE_KEY_DRAFT = 'promptvault_draft_v1';
 
-    // 安全なストレージラッパー（sandboxed iframe環境でもエラー落ちしないようにする）
-// ... existing code ... -->
+    // 安全なストレージラッパー
+    const memoryStorage = {};
+    const safeStorage = {
+      getItem(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return memoryStorage[key] || null;
+        }
+      },
+      setItem(key, value) {
+        memoryStorage[key] = value;
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+      removeItem(key) {
+        delete memoryStorage[key];
+        try {
+          window.localStorage.removeItem(key);
+        } catch (e) {}
+      }
+    };
+
     const DEFAULT_CATEGORIES = [
       { id: 'food', name: '食事', icon: 'fa-utensils' },
       { id: 'bread', name: 'パン', icon: 'fa-bread-slice' },
@@ -318,4 +345,671 @@
     ];
 
     let prompts = [];
-// ... existing code ... -->
+    let categories = [];
+    let selectedCategory = 'all';
+    let onlyFavorites = false;
+    let searchQuery = '';
+    let deleteTargetId = null;
+
+    // --- 初期化処理 ---
+    function init() {
+      loadData();
+      setupEventListeners();
+      renderCategories();
+      renderPrompts();
+      updateFavoriteCount();
+    }
+
+    // イベントリスナー登録
+    function setupEventListeners() {
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => {
+          searchQuery = e.target.value;
+          if (clearSearchBtn) {
+            clearSearchBtn.classList.toggle('hidden', !searchQuery);
+          }
+          renderPrompts();
+        });
+      }
+
+      if (clearSearchBtn) {
+        clearSearchBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          searchQuery = '';
+          clearSearchBtn.classList.add('hidden');
+          renderPrompts();
+          searchInput.focus();
+        });
+      }
+
+      // モーダル内の入力をリアルタイム下書き自動保存
+      ['inputTitle', 'inputCategory', 'inputContent', 'inputTags'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', saveDraft);
+          el.addEventListener('change', saveDraft);
+        }
+      });
+    }
+
+    // データの読み込み
+    function loadData() {
+      const savedCats = safeStorage.getItem(STORAGE_KEY_CATEGORIES);
+      if (savedCats) {
+        try {
+          categories = JSON.parse(savedCats);
+        } catch (e) {
+          categories = [...DEFAULT_CATEGORIES];
+        }
+      } else {
+        categories = [...DEFAULT_CATEGORIES];
+        safeStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
+      }
+
+      const savedPrompts = safeStorage.getItem(STORAGE_KEY_PROMPTS);
+      if (savedPrompts) {
+        try {
+          prompts = JSON.parse(savedPrompts);
+        } catch (e) {
+          prompts = [];
+        }
+      } else {
+        prompts = [];
+        safeStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(prompts));
+      }
+    }
+
+    // データの保存（オートセーブ）
+    function saveData() {
+      const persisted = safeStorage.setItem(STORAGE_KEY_PROMPTS, JSON.stringify(prompts));
+      safeStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
+      updateFavoriteCount();
+      updateSaveStatusIndicator(persisted);
+    }
+
+    // 保存ステータス表示の更新
+    function updateSaveStatusIndicator(persisted) {
+      const badge = document.getElementById('saveStatusBadge');
+      if (!badge) return;
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (persisted) {
+        badge.innerHTML = `<i class="fa-solid fa-cloud-check"></i> 自動保存済み (${timeStr})`;
+        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 mt-0.5';
+      } else {
+        badge.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> 一時保存中（エクスポート推奨）`;
+        badge.className = 'hidden sm:inline-flex items-center gap-1 text-[10px] font-medium text-amber-600 mt-0.5';
+      }
+    }
+
+    // --- 下書き自動保存機能 ---
+    function saveDraft() {
+      const editingId = document.getElementById('promptId').value;
+      if (editingId) return;
+
+      const draft = {
+        title: document.getElementById('inputTitle').value,
+        categoryId: document.getElementById('inputCategory').value,
+        content: document.getElementById('inputContent').value,
+        tags: document.getElementById('inputTags').value,
+        updatedAt: Date.now()
+      };
+
+      if (draft.title || draft.content || draft.tags) {
+        safeStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(draft));
+        const statusEl = document.getElementById('draftStatusText');
+        if (statusEl) {
+          statusEl.innerHTML = `<i class="fa-solid fa-check text-emerald-500"></i> 下書きを自動保存しました`;
+        }
+      } else {
+        safeStorage.removeItem(STORAGE_KEY_DRAFT);
+      }
+    }
+
+    function clearDraft() {
+      safeStorage.removeItem(STORAGE_KEY_DRAFT);
+    }
+
+    function discardDraftAndClose() {
+      clearDraft();
+      closeModal();
+      showToast('入力内容を破棄しました', 'info');
+    }
+
+    // --- ジャンル描画・操作 ---
+    function renderCategories() {
+      const nav = document.getElementById('categoryList');
+      const allCount = prompts.length;
+
+      let html = `
+        <button 
+          type="button"
+          onclick="selectCategory('all')"
+          class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all shrink-0 cursor-pointer ${
+            selectedCategory === 'all' && !onlyFavorites
+              ? 'bg-indigo-50 text-indigo-700 font-semibold' 
+              : 'text-slate-600 hover:bg-slate-50'
+          }"
+        >
+          <span class="flex items-center gap-2.5">
+            <i class="fa-solid fa-border-all w-4 text-center ${selectedCategory === 'all' && !onlyFavorites ? 'text-indigo-600' : 'text-slate-400'}"></i>
+            <span>すべて</span>
+          </span>
+          <span class="text-xs px-2 py-0.5 rounded-full ml-2 ${
+            selectedCategory === 'all' && !onlyFavorites ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500'
+          }">${allCount}</span>
+        </button>
+      `;
+
+      categories.forEach(cat => {
+        const count = prompts.filter(p => p.categoryId === cat.id).length;
+        const isActive = selectedCategory === cat.id && !onlyFavorites;
+        html += `
+          <button 
+            type="button"
+            onclick="selectCategory('${cat.id}')"
+            class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-all shrink-0 cursor-pointer ${
+              isActive 
+                ? 'bg-indigo-50 text-indigo-700 font-semibold' 
+                : 'text-slate-600 hover:bg-slate-50'
+            }"
+          >
+            <span class="flex items-center gap-2.5">
+              <i class="fa-solid ${cat.icon || 'fa-folder'} w-4 text-center ${isActive ? 'text-indigo-600' : 'text-slate-400'}"></i>
+              <span class="truncate max-w-[130px]">${escapeHtml(cat.name)}</span>
+            </span>
+            <span class="text-xs px-2 py-0.5 rounded-full ml-2 ${
+              isActive ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500'
+            }">${count}</span>
+          </button>
+        `;
+      });
+
+      nav.innerHTML = html;
+      updateCategorySelectOptions();
+    }
+
+    function updateCategorySelectOptions() {
+      const select = document.getElementById('inputCategory');
+      select.innerHTML = categories.map(cat => 
+        `<option value="${cat.id}">${escapeHtml(cat.name)}</option>`
+      ).join('');
+    }
+
+    function selectCategory(catId) {
+      selectedCategory = catId;
+      onlyFavorites = false;
+      updateFavFilterUI();
+      renderCategories();
+      renderPrompts();
+    }
+
+    function toggleFavoriteFilter() {
+      onlyFavorites = !onlyFavorites;
+      updateFavFilterUI();
+      renderCategories();
+      renderPrompts();
+    }
+
+    function updateFavFilterUI() {
+      const btn = document.getElementById('favFilterBtn');
+      const mobileBtn = document.getElementById('mobileFavFilterBtn');
+      if (onlyFavorites) {
+        btn.classList.add('bg-amber-50', 'text-amber-700', 'font-semibold');
+        mobileBtn.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-700');
+      } else {
+        btn.classList.remove('bg-amber-50', 'text-amber-700', 'font-semibold');
+        mobileBtn.classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-700');
+      }
+    }
+
+    function updateFavoriteCount() {
+      const count = prompts.filter(p => p.isFavorite).length;
+      document.getElementById('favCount').textContent = count;
+    }
+
+    // --- プロンプト一覧描画 ---
+    function renderPrompts() {
+      const grid = document.getElementById('promptGrid');
+      const emptyState = document.getElementById('emptyState');
+      const sortBy = document.getElementById('sortSelect').value;
+
+      const titleEl = document.getElementById('currentCategoryTitle');
+      if (onlyFavorites) {
+        titleEl.textContent = 'お気に入り';
+      } else if (selectedCategory === 'all') {
+        titleEl.textContent = 'すべてのプロンプト';
+      } else {
+        const cat = categories.find(c => c.id === selectedCategory);
+        titleEl.textContent = cat ? cat.name : 'プロンプト';
+      }
+
+      let filtered = prompts.filter(p => {
+        if (onlyFavorites && !p.isFavorite) return false;
+        if (!onlyFavorites && selectedCategory !== 'all' && p.categoryId !== selectedCategory) return false;
+
+        if (searchQuery.trim() !== '') {
+          const q = searchQuery.toLowerCase();
+          const inTitle = p.title.toLowerCase().includes(q);
+          const inContent = p.content.toLowerCase().includes(q);
+          const inTags = p.tags.some(t => t.toLowerCase().includes(q));
+          return inTitle || inContent || inTags;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'newest') return b.createdAt - a.createdAt;
+        if (sortBy === 'oldest') return a.createdAt - b.createdAt;
+        if (sortBy === 'mostUsed') return (b.copyCount || 0) - (a.copyCount || 0);
+        return 0;
+      });
+
+      document.getElementById('promptCountBadge').textContent = `${filtered.length}件`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      grid.innerHTML = filtered.map(prompt => {
+        const category = categories.find(c => c.id === prompt.categoryId) || { name: '未分類', icon: 'fa-folder' };
+        const tagsHtml = prompt.tags.map(tag => 
+          `<span onclick="filterByTag('${escapeHtml(tag)}')" class="cursor-pointer text-[11px] font-medium bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 px-2 py-0.5 rounded-md transition-colors">#${escapeHtml(tag)}</span>`
+        ).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md hover:border-indigo-200 transition-all flex flex-col justify-between group">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                  <i class="fa-solid ${category.icon} text-[11px]"></i>
+                  ${escapeHtml(category.name)}
+                </span>
+                
+                <div class="flex items-center gap-1">
+                  <button 
+                    type="button"
+                    onclick="toggleFavorite('${prompt.id}')" 
+                    title="お気に入り"
+                    class="p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer ${prompt.isFavorite ? 'text-amber-400' : 'text-slate-300 hover:text-amber-400'}"
+                  >
+                    <i class="fa-solid fa-star"></i>
+                  </button>
+                  <button 
+                    type="button"
+                    onclick="openModal('${prompt.id}')" 
+                    title="編集"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors cursor-pointer"
+                  >
+                    <i class="fa-solid fa-pen text-xs"></i>
+                  </button>
+                  <button 
+                    type="button"
+                    onclick="openDeleteModal('${prompt.id}')" 
+                    title="削除"
+                    class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                  >
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                  </button>
+                </div>
+              </div>
+
+              <h3 class="text-base font-bold text-slate-800 mb-2 leading-snug">${escapeHtml(prompt.title)}</h3>
+
+              <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 mb-3 relative">
+                <p class="text-xs text-slate-600 font-mono whitespace-pre-wrap line-clamp-4 leading-relaxed">${escapeHtml(prompt.content)}</p>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex flex-wrap gap-1.5 overflow-hidden max-h-6">
+                ${tagsHtml || '<span class="text-[11px] text-slate-300">タグなし</span>'}
+              </div>
+
+              <button 
+                type="button"
+                onclick="copyPrompt('${prompt.id}')" 
+                class="shrink-0 bg-slate-800 hover:bg-indigo-600 active:scale-95 text-white text-xs font-medium px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+              >
+                <i class="fa-regular fa-copy"></i>
+                <span>コピー</span>
+                ${prompt.copyCount > 0 ? `<span class="text-[10px] bg-white/20 px-1.5 rounded-full ml-0.5">${prompt.copyCount}</span>` : ''}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterByTag(tag) {
+      const searchInput = document.getElementById('searchInput');
+      searchInput.value = tag;
+      searchQuery = tag;
+      document.getElementById('clearSearchBtn').classList.remove('hidden');
+      renderPrompts();
+    }
+
+    // --- コピー機能 ---
+    function copyPrompt(id) {
+      const prompt = prompts.find(p => p.id === id);
+      if (!prompt) return;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = prompt.content;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      
+      try {
+        document.execCommand('copy');
+        prompt.copyCount = (prompt.copyCount || 0) + 1;
+        saveData();
+        renderPrompts();
+        showToast('プロンプトをコピーしました！');
+      } catch (err) {
+        showToast('コピーに失敗しました', 'error');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // --- お気に入り切り替え ---
+    function toggleFavorite(id) {
+      const prompt = prompts.find(p => p.id === id);
+      if (!prompt) return;
+      prompt.isFavorite = !prompt.isFavorite;
+      saveData();
+      renderPrompts();
+    }
+
+    // --- モーダル制御（プロンプト作成・編集） ---
+    function openModal(id = null) {
+      const modal = document.getElementById('promptModal');
+      const form = document.getElementById('promptForm');
+      const modalTitle = document.getElementById('modalTitle');
+      const draftStatus = document.getElementById('draftStatusText');
+      
+      form.reset();
+      updateCategorySelectOptions();
+
+      if (id) {
+        const prompt = prompts.find(p => p.id === id);
+        if (!prompt) return;
+        modalTitle.textContent = 'プロンプトを編集';
+        document.getElementById('promptId').value = prompt.id;
+        document.getElementById('inputTitle').value = prompt.title;
+        document.getElementById('inputCategory').value = prompt.categoryId;
+        document.getElementById('inputContent').value = prompt.content;
+        document.getElementById('inputTags').value = prompt.tags.join(', ');
+        if (draftStatus) draftStatus.classList.add('hidden');
+      } else {
+        modalTitle.textContent = '新しいプロンプト';
+        document.getElementById('promptId').value = '';
+        if (draftStatus) {
+          draftStatus.classList.remove('hidden');
+          draftStatus.innerHTML = `<i class="fa-regular fa-floppy-disk"></i> 入力内容は自動で下書き保存されます`;
+        }
+
+        const savedDraft = safeStorage.getItem(STORAGE_KEY_DRAFT);
+        if (savedDraft) {
+          try {
+            const draft = JSON.parse(savedDraft);
+            document.getElementById('inputTitle').value = draft.title || '';
+            if (draft.categoryId && categories.some(c => c.id === draft.categoryId)) {
+              document.getElementById('inputCategory').value = draft.categoryId;
+            } else if (selectedCategory !== 'all') {
+              document.getElementById('inputCategory').value = selectedCategory;
+            }
+            document.getElementById('inputContent').value = draft.content || '';
+            document.getElementById('inputTags').value = draft.tags || '';
+            if (draftStatus) {
+              draftStatus.innerHTML = `<i class="fa-solid fa-clock-rotate-left text-indigo-500"></i> 前回の未保存の下書きを復元しました`;
+            }
+          } catch (e) {}
+        } else if (selectedCategory !== 'all') {
+          document.getElementById('inputCategory').value = selectedCategory;
+        }
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('inputTitle').focus();
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('promptModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function savePrompt(e) {
+      e.preventDefault();
+      const id = document.getElementById('promptId').value;
+      const title = document.getElementById('inputTitle').value.trim();
+      const categoryId = document.getElementById('inputCategory').value;
+      const content = document.getElementById('inputContent').value.trim();
+      const rawTags = document.getElementById('inputTags').value;
+      
+      const tags = rawTags
+        .split(/[,、\s]+/)
+        .map(t => t.replace(/^#/, '').trim())
+        .filter(t => t.length > 0);
+
+      if (id) {
+        const index = prompts.findIndex(p => p.id === id);
+        if (index !== -1) {
+          prompts[index] = {
+            ...prompts[index],
+            title,
+            categoryId,
+            content,
+            tags
+          };
+          showToast('プロンプトを更新・自動保存しました');
+        }
+      } else {
+        const newPrompt = {
+          id: 'p_' + Date.now(),
+          title,
+          categoryId,
+          content,
+          tags,
+          isFavorite: false,
+          copyCount: 0,
+          createdAt: Date.now()
+        };
+        prompts.unshift(newPrompt);
+        clearDraft();
+        showToast('新しいプロンプトを保存しました');
+      }
+
+      saveData();
+      renderCategories();
+      renderPrompts();
+      closeModal();
+    }
+
+    // --- 削除確認モーダル ---
+    function openDeleteModal(id) {
+      deleteTargetId = id;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      
+      document.getElementById('confirmDeleteBtn').onclick = () => {
+        if (deleteTargetId) {
+          prompts = prompts.filter(p => p.id !== deleteTargetId);
+          saveData();
+          renderCategories();
+          renderPrompts();
+          showToast('プロンプトを削除しました');
+        }
+        closeDeleteModal();
+      };
+    }
+
+    function closeDeleteModal() {
+      deleteTargetId = null;
+      const modal = document.getElementById('deleteModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // --- ジャンル管理モーダル ---
+    function openCategoryModal() {
+      renderManageCategoryList();
+      const modal = document.getElementById('categoryModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('newCategoryName').focus();
+    }
+
+    function closeCategoryModal() {
+      const modal = document.getElementById('categoryModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderManageCategoryList() {
+      const list = document.getElementById('manageCategoryList');
+      list.innerHTML = categories.map(cat => {
+        const count = prompts.filter(p => p.categoryId === cat.id).length;
+        const canDelete = categories.length > 1;
+        return `
+          <li class="flex items-center justify-between px-3 py-2 bg-slate-50 rounded-xl text-sm">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid ${cat.icon || 'fa-folder'} text-indigo-500"></i>
+              <span class="font-medium text-slate-700">${escapeHtml(cat.name)}</span>
+              <span class="text-xs text-slate-400">(${count}件)</span>
+            </div>
+            ${canDelete ? `
+              <button type="button" onclick="deleteCategory('${cat.id}')" class="text-slate-400 hover:text-rose-600 p-1 transition-colors cursor-pointer" title="削除">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            ` : ''}
+          </li>
+        `;
+      }).join('');
+    }
+
+    function addCategory(e) {
+      e.preventDefault();
+      const input = document.getElementById('newCategoryName');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const newCat = {
+        id: 'cat_' + Date.now(),
+        name,
+        icon: 'fa-folder'
+      };
+      categories.push(newCat);
+      input.value = '';
+      saveData();
+      renderCategories();
+      renderManageCategoryList();
+      showToast(`ジャンル「${name}」を追加しました`);
+    }
+
+    function deleteCategory(catId) {
+      if (categories.length <= 1) return;
+      const fallbackId = categories.find(c => c.id !== catId).id;
+      prompts.forEach(p => {
+        if (p.categoryId === catId) p.categoryId = fallbackId;
+      });
+      categories = categories.filter(c => c.id !== catId);
+      if (selectedCategory === catId) selectedCategory = 'all';
+      
+      saveData();
+      renderCategories();
+      renderPrompts();
+      renderManageCategoryList();
+      showToast('ジャンルを削除しました');
+    }
+
+    // --- エクスポート / インポート ---
+    function exportData() {
+      const data = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        categories,
+        prompts
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `promptvault_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルをダウンロードしました');
+    }
+
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const data = JSON.parse(event.target.result);
+          if (Array.isArray(data.prompts) && Array.isArray(data.categories)) {
+            categories = data.categories;
+            prompts = data.prompts;
+            saveData();
+            renderCategories();
+            renderPrompts();
+            showToast('データを復元しました！');
+          } else {
+            showToast('無効なファイル形式です', 'error');
+          }
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // --- ユーティリティ ---
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      const icon = document.getElementById('toastIcon');
+      const msg = document.getElementById('toastMessage');
+
+      msg.textContent = message;
+      if (type === 'error') {
+        icon.className = 'fa-solid fa-circle-exclamation text-rose-400';
+      } else if (type === 'info') {
+        icon.className = 'fa-solid fa-circle-info text-sky-400';
+      } else {
+        icon.className = 'fa-solid fa-circle-check text-emerald-400';
+      }
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2500);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
