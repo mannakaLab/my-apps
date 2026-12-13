@@ -7,6 +7,10 @@
   {
    "id": "taichi-note",
    "name": "Taichi-note"
+  },
+  {
+   "id": "f-mxlivpjk",
+   "name": "健康"
   }
  ],
  "apps": [
@@ -39,6 +43,12 @@
    "cat": "study",
    "slug": "3",
    "updated": 1797143901163
+  },
+  {
+   "title": "SHAPE UP｜自分の身体を、自分でデザインする。",
+   "cat": "f-mxlivpjk",
+   "slug": "shape-up",
+   "updated": 1797146929425
   }
  ]
 }

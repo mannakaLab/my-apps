@@ -1,0 +1,2158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SHAPE UP">
+  <title>SHAPE UP｜自分の身体を、自分でデザインする。</title>
+  
+  <!-- Google Fonts: Noto Sans JP & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js (身体変化グラフ用) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
+  <!-- Lucide Icons (洗練されたシンプルアイコン) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              bg: '#FAF9F6',       // 温かみのあるオフホワイト（韓国風スタジオの壁色）
+              surface: '#FFFFFF',  // クリーンな白カード
+              primary: '#1E242B',  // 洗練されたチャコールブラック
+              accent: '#C87D6B',   // 大人っぽいテラコッタ・ダスティローズ
+              accentLight: '#F6ECE9',
+              sage: '#6B8E78',     // 安心感のあるセージグリーン
+              sageLight: '#EDF3EF',
+              muted: '#8A94A0',
+              border: '#EBE8E2'
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(30, 36, 43, 0.05)',
+            'float': '0 10px 30px -5px rgba(30, 36, 43, 0.12)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* カスタムスタイルとiPhone最適化 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #FAF9F6;
+      color: #1E242B;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
+      overscroll-behavior-y: none;
+      margin: 0;
+      padding: 0;
+    }
+    /* スクロールバー非表示（スッキリしたUI） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* iPhoneのセーフエリア対応 */
+    .pb-safe {
+      padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+    }
+    .bottom-nav-safe {
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* アニメーション */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      50% { transform: scale(1.03); opacity: 0.3; }
+      100% { transform: scale(0.95); opacity: 0.7; }
+    }
+    .pulse-ring {
+      animation: pulseRing 2.5s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-accentLight selection:text-brand-accent">
+
+  <!-- アプリ全体のコンテナ（スマホ縦画面最適化：最大幅480pxで中央配置） -->
+  <div id="app" class="max-w-md mx-auto min-h-screen bg-brand-bg relative flex flex-col shadow-2xl border-x border-brand-border">
+    
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-30 bg-brand-bg/90 backdrop-blur-md px-5 pt-4 pb-3 border-b border-brand-border/60 flex items-center justify-between">
+      <div>
+        <h1 class="text-xl font-bold tracking-wider text-brand-primary flex items-center gap-1.5">
+          <span>SHAPE UP</span>
+          <span class="w-1.5 h-1.5 rounded-full bg-brand-accent inline-block"></span>
+        </h1>
+        <p class="text-[11px] text-brand-muted tracking-wide mt-0.5">自分の身体を、自分でデザインする。</p>
+      </div>
+      <button onclick="openSafetyModal()" class="p-2 rounded-full bg-brand-surface border border-brand-border text-brand-muted hover:text-brand-primary transition" aria-label="安全ガイド">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <!-- メインコンテンツエリア -->
+    <main id="main-content" class="flex-1 px-5 pt-5 pb-28 overflow-y-auto no-scrollbar">
+      <!-- 各タブの内容がJSによって動的に描画されます -->
+    </main>
+
+    <!-- 下部固定ナビゲーション（3タブ） -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-brand-surface/95 backdrop-blur-md border-t border-brand-border bottom-nav-safe">
+      <div class="grid grid-cols-3 h-16">
+        <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center gap-1 text-brand-primary transition">
+          <i data-lucide="home" class="w-6 h-6"></i>
+          <span class="text-[11px] font-bold tracking-wider">HOME</span>
+        </button>
+        <button onclick="switchTab('training')" id="nav-training" class="flex flex-col items-center justify-center gap-1 text-brand-muted transition">
+          <i data-lucide="sparkles" class="w-6 h-6"></i>
+          <span class="text-[11px] font-bold tracking-wider">TRAINING</span>
+        </button>
+        <button onclick="switchTab('record')" id="nav-record" class="flex flex-col items-center justify-center gap-1 text-brand-muted transition">
+          <i data-lucide="line-chart" class="w-6 h-6"></i>
+          <span class="text-[11px] font-bold tracking-wider">BODY RECORD</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ========================================== -->
+    <!-- モーダル1：種目詳細モーダル（教材形式）      -->
+    <!-- ========================================== -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-brand-primary/60 backdrop-blur-sm flex items-end sm:items-center justify-center">
+      <div class="bg-brand-surface w-full max-w-md max-h-[92vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col animate-fade-in shadow-float">
+        <!-- モーダルヘッダー -->
+        <div class="px-5 py-4 border-b border-brand-border flex items-center justify-between bg-brand-surface sticky top-0 z-10">
+          <span id="detail-category-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-brand-accentLight text-brand-accent">カテゴリー</span>
+          <button onclick="closeDetailModal()" class="p-2 rounded-full bg-brand-bg text-brand-primary hover:bg-brand-border transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <!-- モーダル本文 -->
+        <div id="detail-modal-body" class="p-5 overflow-y-auto space-y-6 pb-8">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- モーダル2：ワン画面完結型トレーニング画面    -->
+    <!-- ========================================== -->
+    <div id="workout-overlay" class="fixed inset-0 z-50 hidden bg-brand-bg flex flex-col max-w-md mx-auto">
+      <!-- 1. 開始前プレビュー画面（1画面完結・スクロール不要設計） -->
+      <div id="workout-preview-screen" class="flex-1 flex flex-col justify-between p-5 h-full">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <span id="wp-tag" class="text-xs font-bold px-3 py-1 rounded-full bg-brand-accentLight text-brand-accent">今日のプログラム</span>
+            <button onclick="closeWorkoutOverlay()" class="p-2 rounded-full bg-brand-surface border border-brand-border text-brand-muted">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+          </div>
+          <h2 id="wp-title" class="text-xl font-bold text-brand-primary leading-snug">プログラム名</h2>
+          <div class="flex items-center gap-4 mt-2 text-xs text-brand-muted font-medium">
+            <span class="flex items-center gap-1"><i data-lucide="clock" class="w-4 h-4 text-brand-accent"></i> 合計 約<span id="wp-total-time">5</span>分</span>
+            <span class="flex items-center gap-1"><i data-lucide="layers" class="w-4 h-4 text-brand-accent"></i> 全<span id="wp-count">3</span>種目</span>
+          </div>
+        </div>
+
+        <!-- 1画面に収まるコンパクト種目リスト -->
+        <div id="wp-exercise-list" class="my-3 space-y-2.5 flex-1 flex flex-col justify-center">
+          <!-- JSで動的生成 -->
+        </div>
+
+        <!-- 安全案内＆開始ボタン -->
+        <div class="space-y-3 pt-2">
+          <div class="bg-brand-surface border border-brand-border rounded-2xl p-3 flex items-start gap-2.5">
+            <i data-lucide="heart-handshake" class="w-5 h-5 text-brand-accent shrink-0 mt-0.5"></i>
+            <p class="text-xs text-brand-muted leading-relaxed">
+              音声や自動カウントはありません。<strong class="text-brand-primary">ご自身の呼吸とペース</strong>でゆっくり行い、終わったら下のボタンで次へ進んでください。
+            </p>
+          </div>
+          <button onclick="startAutoWorkout()" class="w-full py-4 rounded-2xl bg-brand-primary text-white font-bold text-lg shadow-float active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+            <span>自分のペースで始める</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. 運動中・マイペース進行画面 -->
+      <div id="workout-active-screen" class="hidden flex-1 flex flex-col justify-between p-5 h-full">
+        <!-- 上部：進捗バーと現在のステータス -->
+        <div>
+          <div class="flex items-center justify-between text-xs font-bold text-brand-muted mb-2">
+            <span id="wa-progress-text">種目 1 / 3 ・ セット 1 / 2</span>
+            <span id="wa-wakelock-badge" class="flex items-center gap-1 text-brand-sage bg-brand-sageLight px-2 py-0.5 rounded-full text-[10px]">
+              <i data-lucide="sun" class="w-3 h-3"></i> 画面点灯維持中
+            </span>
+          </div>
+          <!-- プログレスバー -->
+          <div class="w-full h-2 bg-brand-border rounded-full overflow-hidden">
+            <div id="wa-progress-bar" class="h-full bg-brand-accent transition-all duration-500" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <!-- 中央：メイン表示エリア（運動中 or 休憩中） -->
+        <div id="wa-center-card" class="my-auto bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft flex flex-col items-center text-center relative overflow-hidden">
+          <!-- ステータスラベル -->
+          <div id="wa-phase-badge" class="px-4 py-1 rounded-full text-xs font-bold bg-brand-accent text-white mb-3">
+            運動中
+          </div>
+
+          <!-- 分かりやすい日本語運動名 -->
+          <h2 id="wa-exercise-name" class="text-xl font-bold text-brand-primary leading-snug mb-1">
+            仰向けでお尻を持ち上げる運動
+          </h2>
+          <p id="wa-exercise-sub" class="text-xs text-brand-muted mb-3">（ヒップリフト）</p>
+
+          <!-- 開始・終了フォーム図解（運動中）または 大きな休憩タイマー（休憩中） -->
+          <div id="wa-visual-area" class="w-full my-2">
+            <!-- JSで運動イラストまたは休憩カウントダウンを表示 -->
+          </div>
+
+          <!-- カウント・タイマー表示 -->
+          <div id="wa-counter-box" class="mt-2 flex items-baseline justify-center gap-2">
+            <span id="wa-main-number" class="text-3xl font-bold text-brand-primary tracking-tight">目安 10回</span>
+            <span id="wa-main-unit" class="text-sm font-bold text-brand-muted"></span>
+          </div>
+
+          <!-- 動作のポイント（常に確認可能） -->
+          <p id="wa-instruction-text" class="mt-3 text-sm text-brand-primary font-medium bg-brand-bg px-4 py-2.5 rounded-xl w-full leading-relaxed">
+            お尻をギュッと締めながらゆっくり持ち上げます。
+          </p>
+        </div>
+
+        <!-- 下部：マイペース進行用の大きな操作ボタン -->
+        <div class="space-y-2.5 pt-2">
+          <button id="wa-next-step-btn" onclick="completeCurrentStepManually()" class="w-full py-4 rounded-2xl bg-brand-primary text-white font-bold text-base shadow-soft flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+            <span id="wa-next-step-label">このセットを完了（次へ）</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="wa-pause-btn" onclick="togglePauseWorkout()" class="py-3 rounded-2xl bg-brand-surface border border-brand-border text-brand-primary font-bold text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+              <i data-lucide="pause" class="w-4 h-4"></i>
+              <span>一時停止</span>
+            </button>
+            <button onclick="confirmStopWorkout()" class="py-3 rounded-2xl bg-brand-bg border border-brand-border text-brand-muted font-bold text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+              <i data-lucide="square" class="w-4 h-4"></i>
+              <span>終了する</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 完了画面 -->
+      <div id="workout-complete-screen" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-20 h-20 rounded-full bg-brand-sageLight text-brand-sage flex items-center justify-center mb-5">
+          <i data-lucide="check" class="w-10 h-10 stroke-[2.5]"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-brand-primary mb-2">お疲れさまでした！</h2>
+        <p class="text-sm text-brand-muted leading-relaxed mb-6">
+          今日も自分の身体と丁寧に向き合えましたね。<br>記録を自動的に保存しました。
+        </p>
+        <div class="w-full bg-brand-surface border border-brand-border rounded-2xl p-4 mb-8 grid grid-cols-2 divide-x divide-brand-border">
+          <div>
+            <p class="text-xs text-brand-muted mb-1">運動時間</p>
+            <p id="wc-time" class="text-xl font-bold text-brand-primary">5分</p>
+          </div>
+          <div>
+            <p class="text-xs text-brand-muted mb-1">完了種目</p>
+            <p id="wc-count" class="text-xl font-bold text-brand-primary">3種目</p>
+          </div>
+        </div>
+        <button onclick="finishAndGoHome()" class="w-full py-4 rounded-2xl bg-brand-primary text-white font-bold text-base shadow-float">
+          ホームへ戻る
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- カスタム確認ダイアログ・メッセージボックス     -->
+    <!-- ========================================== -->
+    <div id="custom-dialog" class="fixed inset-0 z-50 hidden bg-brand-primary/60 backdrop-blur-sm flex items-center justify-center p-5">
+      <div class="bg-brand-surface w-full max-w-sm rounded-3xl p-6 shadow-float animate-fade-in">
+        <h3 id="dialog-title" class="text-lg font-bold text-brand-primary mb-2">確認</h3>
+        <p id="dialog-message" class="text-sm text-brand-muted leading-relaxed mb-6">メッセージ</p>
+        <div id="dialog-buttons" class="flex gap-3">
+          <!-- JSで動的生成 -->
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================== -->
+  <!-- アプリケーションロジック（JavaScript）        -->
+  <!-- ========================================== -->
+  <script>
+    /**
+     * 1. SVG教材イラスト生成エンジン
+     * 専門用語や曖昧なイメージ写真を排除し、開始姿勢と終了姿勢・動かす部位（赤色ハイライト）を
+     * 視覚的に分かりやすく描画する教材SVGを生成します。
+     */
+    function getExerciseIllustration(id, phase) {
+      // phase: 'start' (開始姿勢) | 'end' (終了姿勢)
+      const isStart = phase === 'start';
+      const badgeText = isStart ? '開始姿勢' : '終了姿勢';
+      const badgeBg = isStart ? '#8A94A0' : '#C87D6B';
+      const strokeColor = '#1E242B';
+      const highlightColor = '#C87D6B'; // 意識する筋肉・動かす部位のハイライト
+
+      let figureSvg = '';
+
+      switch (id) {
+        case 'hip_lift': // 仰向けでお尻を持ち上げる運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <!-- 頭・背中・お尻が床についている -->
+               <circle cx="35" cy="77" r="7" fill="${strokeColor}"/>
+               <path d="M43 81 L95 81 L125 52 L145 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="95" cy="81" r="6" fill="${highlightColor}"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <!-- お尻が高く持ち上がっている -->
+               <circle cx="35" cy="78" r="7" fill="${strokeColor}"/>
+               <path d="M43 81 L95 52 L125 52 L145 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="95" cy="52" r="8" fill="${highlightColor}" opacity="0.8"/>
+               <path d="M95 75 L95 62" stroke="${highlightColor}" stroke-width="2.5" marker-end="url(#arrow)"/>`;
+          break;
+
+        case 'donkey_kick': // 四つん這いで片足を後ろに上げる運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="145" cy="45" r="7" fill="${strokeColor}"/>
+               <path d="M138 50 L85 50 L85 84 M135 50 L135 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="145" cy="45" r="7" fill="${strokeColor}"/>
+               <path d="M138 50 L85 50 L50 32 L45 18 M135 50 L135 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="80" cy="48" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'clam_shell': // 横向きで膝を開く運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="40" cy="74" r="7" fill="${strokeColor}"/>
+               <path d="M48 76 L95 76 L130 65 L105 82" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="40" cy="74" r="7" fill="${strokeColor}"/>
+               <path d="M48 76 L95 76 L130 42 L105 82" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="98" cy="72" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'wide_squat': // 足を広く開いてゆっくり腰を下ろす運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="88" x2="185" y2="88" stroke="#DDD" stroke-width="2"/>
+               <circle cx="100" cy="20" r="7" fill="${strokeColor}"/>
+               <path d="M100 28 L100 52 M85 36 L115 36 M100 52 L80 86 M100 52 L120 86" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round"/>`
+            : `<line x1="15" y1="88" x2="185" y2="88" stroke="#DDD" stroke-width="2"/>
+               <circle cx="100" cy="36" r="7" fill="${strokeColor}"/>
+               <path d="M100 44 L100 66 M85 50 L115 50 M100 66 L72 68 L68 86 M100 66 L128 68 L132 86" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="84" cy="68" r="7" fill="${highlightColor}" opacity="0.8"/>
+               <circle cx="116" cy="68" r="7" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'chair_squat': // 椅子に座るように腰を下ろす運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="88" x2="185" y2="88" stroke="#DDD" stroke-width="2"/>
+               <circle cx="100" cy="18" r="7" fill="${strokeColor}"/>
+               <path d="M100 26 L100 52 L100 86 M100 34 L122 34" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round"/>`
+            : `<line x1="15" y1="88" x2="185" y2="88" stroke="#DDD" stroke-width="2"/>
+               <circle cx="92" cy="34" r="7" fill="${strokeColor}"/>
+               <path d="M90 42 L80 64 L112 64 L112 86 M88 46 L118 46" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="96" cy="64" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'leg_raise': // 仰向けで片足ずつ上げる運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="35" cy="77" r="7" fill="${strokeColor}"/>
+               <path d="M43 80 L155 80" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="35" cy="77" r="7" fill="${strokeColor}"/>
+               <path d="M43 80 L95 80 L155 80 M95 80 L115 32" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round"/>
+               <circle cx="105" cy="60" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'plank': // 肘とつま先で身体を支える運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="150" cy="68" r="7" fill="${strokeColor}"/>
+               <path d="M142 72 L135 83 L152 83 M140 74 L45 82" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="152" cy="54" r="7" fill="${strokeColor}"/>
+               <path d="M144 58 L136 83 L154 83 M142 60 L45 83" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="95" cy="71" r="9" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'knee_to_chest': // 仰向けで膝を交互に胸に近づける運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="35" cy="77" r="7" fill="${strokeColor}"/>
+               <path d="M43 80 L95 80 L145 80" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="35" cy="74" r="7" fill="${strokeColor}"/>
+               <path d="M43 79 L95 80 L145 80 M95 80 L72 52 L98 52" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="80" cy="74" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'draw_in': // 仰向けでお腹に力を入れる呼吸運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="35" cy="77" r="7" fill="${strokeColor}"/>
+               <path d="M43 80 L95 80 L125 55 L145 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <path d="M65 72 Q80 62 95 72" fill="none" stroke="#8A94A0" stroke-width="3"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="35" cy="77" r="7" fill="${strokeColor}"/>
+               <path d="M43 80 L95 80 L125 55 L145 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="80" cy="76" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'scapula_squeeze': // 肩甲骨を寄せる運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="88" x2="185" y2="88" stroke="#DDD" stroke-width="2"/>
+               <circle cx="100" cy="24" r="7" fill="${strokeColor}"/>
+               <path d="M100 32 L100 75 M82 40 L76 62 M118 40 L124 62" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round"/>`
+            : `<line x1="15" y1="88" x2="185" y2="88" stroke="#DDD" stroke-width="2"/>
+               <circle cx="100" cy="24" r="7" fill="${strokeColor}"/>
+               <path d="M100 32 L100 75 M82 40 L72 52 L84 62 M118 40 L128 52 L116 62" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="100" cy="46" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'bird_dog': // 四つん這いで片手と反対の足を伸ばす運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="145" cy="45" r="7" fill="${strokeColor}"/>
+               <path d="M138 50 L85 50 L85 84 M135 50 L135 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="145" cy="45" r="7" fill="${strokeColor}"/>
+               <path d="M138 50 L85 50 L35 48 M135 50 L175 46 M85 50 L85 84 M135 50 L135 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="110" cy="50" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        case 'cat_cow': // 背中を丸めたり伸ばしたりする運動
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="145" cy="42" r="7" fill="${strokeColor}"/>
+               <path d="M138 48 Q110 62 85 48 L85 84 M135 48 L135 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="145" cy="56" r="7" fill="${strokeColor}"/>
+               <path d="M138 52 Q110 28 85 50 L85 84 M135 50 L135 84" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="110" cy="38" r="8" fill="${highlightColor}" opacity="0.8"/>`;
+          break;
+
+        default: // ストレッチ系全般（ゆったりした前屈・開脚・ツイスト表現）
+          figureSvg = isStart
+            ? `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="80" cy="34" r="7" fill="${strokeColor}"/>
+               <path d="M80 42 L80 80 L145 80 M80 52 L105 64" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`
+            : `<line x1="15" y1="85" x2="185" y2="85" stroke="#DDD" stroke-width="2"/>
+               <circle cx="115" cy="48" r="7" fill="${strokeColor}"/>
+               <path d="M80 80 L110 54 M80 80 L145 80 M106 58 L136 74" fill="none" stroke="${strokeColor}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+               <circle cx="115" cy="76" r="8" fill="#6B8E78" opacity="0.8"/>`;
+          break;
+      }
+
+      return `
+        <div class="bg-brand-bg border border-brand-border rounded-2xl p-2 flex flex-col items-center">
+          <span class="text-[10px] font-bold text-white px-2.5 py-0.5 rounded-full mb-1" style="background-color: ${badgeBg}">
+            ${badgeText}
+          </span>
+          <svg viewBox="0 0 200 100" class="w-full h-24">
+            ${figureSvg}
+          </svg>
+        </div>
+      `;
+    }
+
+    /**
+     * 2. トレーニングデータベース（初心者向け・専門用語排除）
+     */
+    const CATEGORIES = [
+      { id: 'all', name: 'すべて' },
+      { id: 'hip', name: 'お尻・ヒップアップ' },
+      { id: 'thigh', name: '太もも' },
+      { id: 'abs', name: 'お腹・体幹' },
+      { id: 'back', name: '背中・姿勢改善' },
+      { id: 'full', name: '全身トレーニング' },
+      { id: 'stretch', name: 'ストレッチ' }
+    ];
+
+    const EXERCISES = [
+      // お尻・ヒップアップ
+      {
+        id: 'hip_lift',
+        category: 'hip',
+        categoryName: 'お尻・ヒップアップ',
+        name: '仰向けでお尻を持ち上げる運動',
+        subName: 'ヒップリフト',
+        target: 'お尻全体・太ももの裏側',
+        type: 'reps', // 'reps' (回数カウント) or 'time' (秒数キープ)
+        count: 10,
+        sets: 2,
+        rest: 15,
+        paceSec: 3.5, // 1回あたりの音声カウント間隔（秒）
+        steps: [
+          '仰向けに寝て、両膝を90度に立てます。足は腰幅に開きます。',
+          '息を吐きながら、お尻をゆっくり天井に向かって持ち上げます。',
+          '肩から膝までが一直線になるところでお尻をギュッと締めます。',
+          '床につくギリギリまでゆっくり下ろし、繰り返します。'
+        ],
+        points: 'かかとで床を押すように意識すると、お尻にしっかり効きます。',
+        caution: '腰を反らしすぎると腰を痛めるため、お腹に軽く力を入れておきましょう。'
+      },
+      {
+        id: 'donkey_kick',
+        category: 'hip',
+        categoryName: 'お尻・ヒップアップ',
+        name: '四つん這いで片足を後ろに上げる運動',
+        subName: 'ドンキーキック',
+        target: 'お尻の上部（ヒップトップ）',
+        type: 'reps',
+        count: 10,
+        sets: 2,
+        rest: 15,
+        paceSec: 3.0,
+        steps: [
+          '肩の真下に手首、股関節の真下に膝がくるように四つん這いになります。',
+          '膝を90度に曲げたまま、片足の裏を天井に向かって押し上げます。',
+          'お尻の筋肉が縮むのを感じたら、ゆっくり元の位置に戻します。',
+          '左右それぞれ無理のない範囲で行いましょう。'
+        ],
+        points: '足を大きく高く上げるよりも、お尻の筋肉が動いている感覚を大切にします。',
+        caution: '足を上げたときに腰が反ったり、骨盤が傾いたりしないよう注意してください。'
+      },
+      {
+        id: 'clam_shell',
+        category: 'hip',
+        categoryName: 'お尻・ヒップアップ',
+        name: '横向きで膝を開く運動',
+        subName: 'クラムシェル',
+        target: 'お尻の横側（丸みづくり）',
+        type: 'reps',
+        count: 10,
+        sets: 2,
+        rest: 15,
+        paceSec: 3.0,
+        steps: [
+          '横向きに寝て、両膝を軽く前に曲げて揃えます。',
+          '両足のかかとをつけたまま、上の膝だけをゆっくり開きます。',
+          '貝殻が開くように開いたら、ゆっくり元の位置に戻します。'
+        ],
+        points: 'お尻の横のえくぼ部分に力が入っていることを確認しながら動かします。',
+        caution: '膝を開くときに、身体ごと後ろに倒れないように骨盤を固定しましょう。'
+      },
+
+      // 太もも
+      {
+        id: 'wide_squat',
+        category: 'thigh',
+        categoryName: '太もも',
+        name: '足を広く開いてゆっくり腰を下ろす運動',
+        subName: 'ワイドスクワット',
+        target: '内もも・お尻の下側',
+        type: 'reps',
+        count: 10,
+        sets: 2,
+        rest: 20,
+        paceSec: 4.0,
+        steps: [
+          '足を肩幅より大きく開き、つま先を斜め45度外側に向けます。',
+          '背筋を伸ばしたまま、お尻を真下にゆっくり下ろします。',
+          '太ももが床と平行に近づいたら、内ももを意識してゆっくり立ち上がります。'
+        ],
+        points: '膝とつま先が常に同じ方向を向くように意識すると安全です。',
+        caution: '膝が内側に入ったり、背中が丸まったりしないよう目線は正面に向けます。'
+      },
+      {
+        id: 'chair_squat',
+        category: 'thigh',
+        categoryName: '太もも',
+        name: '椅子に座るように腰を下ろす運動',
+        subName: 'スクワット',
+        target: '太もも全体・お尻',
+        type: 'reps',
+        count: 10,
+        sets: 2,
+        rest: 20,
+        paceSec: 4.0,
+        steps: [
+          '足を腰幅に開き、両手を胸の前で軽く組みます。',
+          '後ろにある見えない椅子に座るように、お尻を後ろへ引きながら腰を下ろします。',
+          'かかと重心で床を踏み、ゆっくり元の姿勢に戻ります。'
+        ],
+        points: '膝から曲げるのではなく、お尻を後ろに引くことから動作を始めます。',
+        caution: '膝がつま先より大きく前に出すぎないように注意しましょう。膝に違和感があれば浅めで行います。'
+      },
+      {
+        id: 'leg_raise',
+        category: 'thigh',
+        categoryName: '太もも',
+        name: '仰向けで片足ずつ上げる運動',
+        subName: 'シングルレッグレイズ',
+        target: '前もも・下腹部',
+        type: 'reps',
+        count: 8,
+        sets: 2,
+        rest: 15,
+        paceSec: 3.5,
+        steps: [
+          '仰向けに寝て、片方の膝は立て、もう片方の足をまっすぐ伸ばします。',
+          '伸ばした足を床からゆっくり持ち上げ、立てた膝と同じ高さまで上げます。',
+          '重力を感じながらゆっくり床スレスレまで下ろします。'
+        ],
+        points: '足先を遠くに伸ばす意識を持つと、脚全体がスッキリ引き締まります。',
+        caution: '腰と床の間に隙間ができないよう、背中を床にぴったりつけて行います。'
+      },
+
+      // お腹・体幹
+      {
+        id: 'plank',
+        category: 'abs',
+        categoryName: 'お腹・体幹',
+        name: '肘とつま先で身体を支える運動',
+        subName: 'プランク',
+        target: 'お腹全体・体幹・姿勢維持筋',
+        type: 'time',
+        count: 20, // 20秒キープ
+        sets: 2,
+        rest: 15,
+        paceSec: 1.0,
+        steps: [
+          'うつ伏せになり、肩の真下に肘をつきます。',
+          'つま先を立て、お腹に力を入れて身体を床から浮かせてキープします。',
+          '頭からかかとまで一直線の姿勢を保ち、自然な呼吸を続けます。'
+        ],
+        points: 'おへそを背骨に近づけるイメージでお腹を薄く保ちます。',
+        caution: 'お尻が高く上がりすぎたり、腰が下に落ちたりしたら一度膝をついて休みましょう。'
+      },
+      {
+        id: 'knee_to_chest',
+        category: 'abs',
+        categoryName: 'お腹・体幹',
+        name: '仰向けで膝を交互に胸に近づける運動',
+        subName: 'ニートゥチェスト',
+        target: '下っ腹・ウエストライン',
+        type: 'reps',
+        count: 10,
+        sets: 2,
+        rest: 15,
+        paceSec: 3.0,
+        steps: [
+          '仰向けに寝て、両手は身体の横に置きます。',
+          '息を吐きながら、右膝をゆっくり胸に引き寄せます。',
+          '足を戻しながら、次は左膝を胸に引き寄せます。'
+        ],
+        points: '足の重さではなく、下腹部の力を使って膝を引き寄せるイメージで行います。',
+        caution: '反動を使わず、ゆっくり丁寧に行うことで腰への負担を防げます。'
+      },
+      {
+        id: 'draw_in',
+        category: 'abs',
+        categoryName: 'お腹・体幹',
+        name: '仰向けでお腹に力を入れる呼吸運動',
+        subName: 'ドローイン',
+        target: 'お腹のインナーマッスル・くびれ',
+        type: 'time',
+        count: 20,
+        sets: 2,
+        rest: 10,
+        paceSec: 1.0,
+        steps: [
+          '仰向けに寝て膝を立て、鼻から大きく息を吸ってお腹を膨らませます。',
+          '口から細く長く息を吐きながら、お腹をぺたんこにへこませます。',
+          'へこませた状態をキープしたまま、浅い呼吸を続けます。'
+        ],
+        points: '産後や運動初心者の方でも安全にお腹を引き締められる基本の運動です。',
+        caution: '肩や首に余計な力が入らないよう、リラックスして行いましょう。'
+      },
+
+      // 背中・姿勢改善
+      {
+        id: 'scapula_squeeze',
+        category: 'back',
+        categoryName: '背中・姿勢改善',
+        name: '肩甲骨を寄せる運動',
+        subName: 'バックエクステンション・プル',
+        target: '背中上部・二の腕・猫背改善',
+        type: 'reps',
+        count: 10,
+        sets: 2,
+        rest: 15,
+        paceSec: 3.5,
+        steps: [
+          '背筋を伸ばして座るか立ち、両腕を斜め上に伸ばします。',
+          '息を吐きながら肘を脇腹に引き寄せ、背中の真ん中で肩甲骨をギュッと寄せます。',
+          'ゆっくり腕を元の位置に戻します。'
+        ],
+        points: '肩がすくまないよう、首を長く保ったまま肘を後ろに引きます。',
+        caution: '胸を張りすぎて腰が反らないように気をつけましょう。'
+      },
+      {
+        id: 'bird_dog',
+        category: 'back',
+        categoryName: '背中・姿勢改善',
+        name: '四つん這いで片手と反対の足を伸ばす運動',
+        subName: 'バードドッグ',
+        target: '背中全体・お尻・バランス力',
+        type: 'reps',
+        count: 8,
+        sets: 2,
+        rest: 15,
+        paceSec: 4.0,
+        steps: [
+          '四つん這いになり、目線は床に向けます。',
+          '右手と左足を床と平行になるまでゆっくり前後に伸ばします。',
+          '一呼吸おいてゆっくり戻し、次は左手と右足を伸ばします。'
+        ],
+        points: '高く上げるよりも、指先からつま先まで遠くへ引っ張り合う意識を持ちます。',
+        caution: '身体が左右にグラつく場合は、まず片足ずつ伸ばすことから始めましょう。'
+      },
+      {
+        id: 'cat_cow',
+        category: 'back',
+        categoryName: '背中・姿勢改善',
+        name: '背中を丸めたり伸ばしたりする運動',
+        subName: 'キャット＆カウ',
+        target: '背骨まわり・肩こり・姿勢リセット',
+        type: 'reps',
+        count: 6,
+        sets: 1,
+        rest: 10,
+        paceSec: 5.0,
+        steps: [
+          '四つん這いになり、息を吐きながらおへそを覗き込むように背中を高く丸めます。',
+          '次に息を吸いながら、胸を前に開いて背中を気持ちよく伸ばします。',
+          '呼吸に合わせてゆっくり繰り返します。'
+        ],
+        points: '背骨のひとつひとつを丁寧に動かすイメージで行います。',
+        caution: '痛みが出るほど無理に反らさず、心地よい範囲で動かしてください。'
+      },
+
+      // 全身トレーニング
+      {
+        id: 'full_body_flow',
+        category: 'full',
+        categoryName: '全身トレーニング',
+        name: '背伸びからゆっくり腰を下ろす全身運動',
+        subName: 'リーチ＆スクワット',
+        target: '全身の筋肉・代謝アップ',
+        type: 'reps',
+        count: 8,
+        sets: 2,
+        rest: 20,
+        paceSec: 4.5,
+        steps: [
+          '足を肩幅に開いて立ち、両手を天井へ大きく伸ばして背伸びをします。',
+          '両手を前に下ろしながら、椅子に座るようにゆっくり腰を下ろします。',
+          '立ち上がりながら再び両手を天井へ伸ばします。'
+        ],
+        points: '全身の血液が巡るのを意識しながら、大きくゆったり動きます。',
+        caution: 'ふらつく場合は、かかとを床につけたまま背伸びを行いましょう。'
+      },
+
+      // ストレッチ
+      {
+        id: 'stretch_hip',
+        category: 'stretch',
+        categoryName: 'ストレッチ',
+        name: '仰向けでお尻を伸ばすストレッチ',
+        subName: 'お尻のストレッチ',
+        target: 'お尻の奥の筋肉・腰まわり',
+        type: 'time',
+        count: 20,
+        sets: 1,
+        rest: 10,
+        paceSec: 1.0,
+        steps: [
+          '仰向けに寝て両膝を立て、右足首を左膝の上に乗せます（数字の4の形）。',
+          '左太ももの裏を両手で抱え、ゆっくり胸の方に引き寄せます。',
+          '右のお尻が心地よく伸びるところで深呼吸します。'
+        ],
+        points: '痛気持ちいい強さで止め、吐く息とともに力を抜きます。',
+        caution: '強い痛みやしびれを感じる場合はすぐに緩めてください。'
+      },
+      {
+        id: 'stretch_thigh',
+        category: 'stretch',
+        categoryName: 'ストレッチ',
+        name: '横向きで前ももを伸ばすストレッチ',
+        subName: '太もものストレッチ',
+        target: '太ももの前側',
+        type: 'time',
+        count: 20,
+        sets: 1,
+        rest: 10,
+        paceSec: 1.0,
+        steps: [
+          '横向きに寝て、下側の腕を枕にします。',
+          '上側の足の甲を手で持ち、かかとをお尻にゆっくり近づけます。',
+          '太ももの前側が伸びているのを感じながらキープします。'
+        ],
+        points: '膝を少し後ろに引くと、より効果的に前ももが伸びます。',
+        caution: '腰が反りやすいので、下側の膝は軽く曲げておくと安定します。'
+      },
+      {
+        id: 'stretch_hip_joint',
+        category: 'stretch',
+        categoryName: 'ストレッチ',
+        name: '足裏を合わせて股関節をゆるめるストレッチ',
+        subName: '股関節のストレッチ',
+        target: '内もも・股関節まわり',
+        type: 'time',
+        count: 20,
+        sets: 1,
+        rest: 10,
+        paceSec: 1.0,
+        steps: [
+          '床に座り、左右の足の裏を合わせて両膝を外側に開きます。',
+          '背筋を軽く伸ばしたまま、ゆっくり上半身を前に倒します。',
+          '股関節まわりがじんわり広がる感覚を味わいます。'
+        ],
+        points: '無理に膝を床に押し付けず、重力を利用して自然に開きます。',
+        caution: '股関節に詰まり感や痛みがある場合は、足を身体から少し遠ざけてください。'
+      },
+      {
+        id: 'stretch_back',
+        category: 'stretch',
+        categoryName: 'ストレッチ',
+        name: '正座から両手を前に伸ばす背中のストレッチ',
+        subName: '背中のストレッチ（チャイルドポーズ）',
+        target: '背中全体・肩まわり・リラックス',
+        type: 'time',
+        count: 20,
+        sets: 1,
+        rest: 5,
+        paceSec: 1.0,
+        steps: [
+          '正座の姿勢から、お尻をかかとに乗せたまま両手を床につけて前へ滑らせます。',
+          'おでこを床（または重ねた手の上）につけ、背中全体を大きく広げます。',
+          '背中に空気を入れるように深く呼吸します。'
+        ],
+        points: '一日の終わりに背中の緊張をほぐすのに最適です。',
+        caution: '膝に痛みがある場合は、クッションを膝裏に挟んで行ってください。'
+      }
+    ];
+
+    // ワン画面完結型・厳選おすすめコース（スクロール不要で全体が見える3種目構成）
+    const CURATED_PROGRAMS = [
+      {
+        id: 'prog_hip',
+        title: 'お尻引き上げ・美尻コース',
+        subtitle: '垂れ尻を予防し、丸みのあるヒップラインへ',
+        badge: '人気No.1',
+        exerciseIds: ['hip_lift', 'donkey_kick', 'stretch_hip']
+      },
+      {
+        id: 'prog_waist',
+        title: 'お腹引き締め・くびれコース',
+        subtitle: '寝たままできて初心者でも安心の体幹ケア',
+        badge: '寝たままOK',
+        exerciseIds: ['draw_in', 'knee_to_chest', 'stretch_back']
+      },
+      {
+        id: 'prog_thigh',
+        title: 'すっきり太もも・美脚コース',
+        subtitle: '内ももを引き締め、しなやかな脚のラインへ',
+        badge: '下半身集中',
+        exerciseIds: ['wide_squat', 'leg_raise', 'stretch_thigh']
+      },
+      {
+        id: 'prog_posture',
+        title: '美しい姿勢・背中スッキリコース',
+        subtitle: '巻き肩や猫背を整え、後ろ姿から綺麗に',
+        badge: '姿勢改善',
+        exerciseIds: ['cat_cow', 'scapula_squeeze', 'bird_dog']
+      }
+    ];
+
+    /**
+     * 3. データ永続化と状態管理（localStorage）
+     */
+    const STORAGE_KEYS = {
+      HISTORY: 'shapeup_workout_history_v1',
+      METRICS: 'shapeup_body_metrics_v1',
+      PHOTOS: 'shapeup_body_photos_v1'
+    };
+
+    let appState = {
+      activeTab: 'home',
+      selectedCategory: 'all',
+      history: [],
+      metrics: [],
+      photos: []
+    };
+
+    function loadAppData() {
+      try {
+        const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        const savedMetrics = localStorage.getItem(STORAGE_KEYS.METRICS);
+        const savedPhotos = localStorage.getItem(STORAGE_KEYS.PHOTOS);
+
+        appState.history = savedHistory ? JSON.parse(savedHistory) : [];
+        appState.metrics = savedMetrics ? JSON.parse(savedMetrics) : [];
+        appState.photos = savedPhotos ? JSON.parse(savedPhotos) : [];
+      } catch (e) {
+        console.error('データの読み込みに失敗しました:', e);
+      }
+    }
+
+    function saveAppData() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(appState.history));
+        localStorage.setItem(STORAGE_KEYS.METRICS, JSON.stringify(appState.metrics));
+        localStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(appState.photos));
+      } catch (e) {
+        showDialog('保存エラー', 'ブラウザの保存容量がいっぱいの可能性があります。古い写真データを削除してから再度お試しください。', [{ text: '閉じる', primary: true }]);
+      }
+    }
+
+    // 今日の日付文字列（YYYY-MM-DD）を取得
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // 日付を「12月13日」形式にフォーマット
+    function formatDateJP(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length !== 3) return dateStr;
+      return `${parseInt(parts[1], 10)}月${parseInt(parts[2], 10)}日`;
+    }
+
+    /**
+     * 4. タブ切り替えと画面レンダリング
+     */
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      
+      // ナビゲーションのアクティブ状態更新
+      ['home', 'training', 'record'].forEach(t => {
+        const btn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          btn.classList.remove('text-brand-muted');
+          btn.classList.add('text-brand-primary');
+        } else {
+          btn.classList.remove('text-brand-primary');
+          btn.classList.add('text-brand-muted');
+        }
+      });
+
+      const main = document.getElementById('main-content');
+      main.scrollTop = 0;
+
+      if (tabName === 'home') renderHomeTab(main);
+      if (tabName === 'training') renderTrainingTab(main);
+      if (tabName === 'record') renderRecordTab(main);
+
+      lucide.createIcons();
+    }
+
+    /**
+     * ① HOME タブの描画
+     */
+    function renderHomeTab(container) {
+      const todayStr = getTodayStr();
+      const todayWorkouts = appState.history.filter(h => h.date === todayStr);
+      
+      // 週間・月間の運動回数を計算
+      const now = new Date();
+      const weekAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+      const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      const weeklyCount = appState.history.filter(h => new Date(h.date) >= weekAgo).length;
+      const monthlyCount = appState.history.filter(h => h.date.startsWith(currentMonthPrefix)).length;
+
+      // 最新と過去の身体変化サマリー
+      const latestMetric = appState.metrics.length > 0 ? appState.metrics[appState.metrics.length - 1] : null;
+      const firstMetric = appState.metrics.length > 1 ? appState.metrics[0] : null;
+
+      // 今日のイチオシコース（曜日によってローテーション）
+      const recommendedProg = CURATED_PROGRAMS[now.getDay() % CURATED_PROGRAMS.length];
+
+      container.innerHTML = `
+        <div class="space-y-6 animate-fade-in">
+          <!-- ウェルカム＆今日のステータスカード -->
+          <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-brand-accent bg-brand-accentLight px-3 py-1 rounded-full">
+                ${formatDateJP(todayStr)}
+              </span>
+              <span class="text-xs text-brand-muted font-medium">
+                ${todayWorkouts.length > 0 ? '✨ 今日の運動達成済み' : '自分のペースで進みましょう'}
+              </span>
+            </div>
+            <h2 class="text-lg font-bold text-brand-primary mb-1">今日のおすすめメニュー</h2>
+            <p class="text-xs text-brand-muted mb-4">${recommendedProg.subtitle}</p>
+            
+            <div class="bg-brand-bg rounded-2xl p-4 mb-4 border border-brand-border/60">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-bold text-base text-brand-primary">${recommendedProg.title}</span>
+                <span class="text-xs font-bold text-brand-accent">約4分・全3種目</span>
+              </div>
+              <div class="space-y-1.5 text-xs text-brand-muted">
+                ${recommendedProg.exerciseIds.map((id, idx) => {
+                  const ex = EXERCISES.find(e => e.id === id);
+                  return `<div class="flex items-center gap-2">
+                    <span class="w-4 h-4 rounded-full bg-brand-surface border border-brand-border text-[10px] font-bold flex items-center justify-center text-brand-primary">${idx + 1}</span>
+                    <span class="text-brand-primary font-medium truncate">${ex.name}</span>
+                  </div>`;
+                }).join('')}
+              </div>
+            </div>
+
+            <button onclick="openWorkoutPreview('${recommendedProg.id}')" class="w-full py-4 rounded-2xl bg-brand-primary text-white font-bold text-base shadow-soft active:scale-[0.98] transition flex items-center justify-center gap-2">
+              <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+              <span>今日のトレーニングを始める</span>
+            </button>
+          </div>
+
+          <!-- 運動継続カレンダー＆実績（責めないポジティブ設計） -->
+          <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-bold text-base text-brand-primary flex items-center gap-2">
+                <i data-lucide="calendar-heart" class="w-5 h-5 text-brand-accent"></i>
+                <span>トレーニングのあしあと</span>
+              </h3>
+              <div class="flex gap-3 text-xs">
+                <span class="bg-brand-bg px-2.5 py-1 rounded-lg font-bold text-brand-primary">週間 <span class="text-brand-accent">${weeklyCount}</span>回</span>
+                <span class="bg-brand-bg px-2.5 py-1 rounded-lg font-bold text-brand-primary">今月 <span class="text-brand-accent">${monthlyCount}</span>回</span>
+              </div>
+            </div>
+            
+            <!-- 今月の簡易カレンダー -->
+            ${renderCalendarHTML()}
+            
+            <!-- 最近の実施履歴 -->
+            <div class="mt-4 pt-4 border-t border-brand-border">
+              <p class="text-xs font-bold text-brand-muted mb-2.5">最近の記録</p>
+              ${appState.history.length === 0 
+                ? `<p class="text-xs text-brand-muted text-center py-3 bg-brand-bg rounded-xl">まだ記録がありません。まずは1種目から始めてみましょう！</p>`
+                : `<div class="space-y-2">
+                    ${appState.history.slice().reverse().slice(0, 3).map(item => `
+                      <div class="flex items-center justify-between bg-brand-bg px-3.5 py-2.5 rounded-xl text-xs">
+                        <div>
+                          <span class="font-bold text-brand-primary block">${item.title}</span>
+                          <span class="text-[11px] text-brand-muted">${formatDateJP(item.date)} ・ ${item.exerciseCount}種目完了</span>
+                        </div>
+                        <span class="font-bold text-brand-sage bg-brand-sageLight px-2.5 py-1 rounded-lg">約${item.durationMin}分</span>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+          </div>
+
+          <!-- 身体変化へのクイックアクセス -->
+          <div onclick="switchTab('record')" class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft active:scale-[0.99] transition cursor-pointer flex items-center justify-between">
+            <div>
+              <span class="text-xs font-bold text-brand-sage bg-brand-sageLight px-2.5 py-0.5 rounded-full">BODY RECORD</span>
+              <h3 class="font-bold text-base text-brand-primary mt-1.5">身体の変化を記録・確認する</h3>
+              <p class="text-xs text-brand-muted mt-0.5">
+                ${latestMetric 
+                  ? `最新記録（${formatDateJP(latestMetric.date)}）：${latestMetric.weight ? latestMetric.weight + 'kg' : 'サイズ記録あり'}`
+                  : '体重・サイズ・シルエット写真を保存'}
+              </p>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-brand-bg flex items-center justify-center text-brand-primary">
+              <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 今月のカレンダーHTML生成
+    function renderCalendarHTML() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayDate = now.getDate();
+
+      const workedDates = new Set(appState.history.map(h => h.date));
+      const weekDays = ['日', '月', '火', '水', '木', '金', '土'];
+
+      let html = `<div class="grid grid-cols-7 gap-1 text-center mb-1">
+        ${weekDays.map(d => `<span class="text-[10px] font-bold text-brand-muted">${d}</span>`).join('')}
+      </div><div class="grid grid-cols-7 gap-1.5 text-center">`;
+
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const hasWorked = workedDates.has(dateStr);
+        const isToday = day === todayDate;
+
+        let cellClass = 'h-8 w-8 mx-auto rounded-full flex items-center justify-center text-xs font-medium ';
+        if (hasWorked) {
+          cellClass += 'bg-brand-accent text-white font-bold shadow-sm';
+        } else if (isToday) {
+          cellClass += 'border-2 border-brand-primary text-brand-primary font-bold';
+        } else {
+          cellClass += 'text-brand-primary/70';
+        }
+
+        html += `<div class="${cellClass}">${day}</div>`;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    /**
+     * ② TRAINING タブの描画
+     */
+    function renderTrainingTab(container) {
+      const filteredExercises = appState.selectedCategory === 'all'
+        ? EXERCISES
+        : EXERCISES.filter(e => e.category === appState.selectedCategory);
+
+      container.innerHTML = `
+        <div class="space-y-6 animate-fade-in">
+          <!-- セクション1：ワン画面完結型コース（まとめて自動進行） -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-base font-bold text-brand-primary">お悩み別・自動進行コース</h2>
+              <span class="text-[11px] text-brand-muted">スマホ操作1回で完了</span>
+            </div>
+            <div class="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+              ${CURATED_PROGRAMS.map(prog => `
+                <div onclick="openWorkoutPreview('${prog.id}')" class="min-w-[240px] bg-brand-surface border border-brand-border rounded-3xl p-4 shadow-soft flex flex-col justify-between cursor-pointer active:scale-[0.98] transition">
+                  <div>
+                    <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-brand-accentLight text-brand-accent mb-2">${prog.badge}</span>
+                    <h3 class="font-bold text-sm text-brand-primary leading-snug mb-1">${prog.title}</h3>
+                    <p class="text-[11px] text-brand-muted line-clamp-2">${prog.subtitle}</p>
+                  </div>
+                  <div class="mt-4 pt-3 border-t border-brand-border/60 flex items-center justify-between text-xs font-bold text-brand-primary">
+                    <span>全${prog.exerciseIds.length}種目</span>
+                    <span class="flex items-center gap-1 text-brand-accent">開始する <i data-lucide="play-circle" class="w-4 h-4"></i></span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- セクション2：部位・目的別メニュー一覧 -->
+          <div>
+            <h2 class="text-base font-bold text-brand-primary mb-3">部位別トレーニング一覧</h2>
+            
+            <!-- カテゴリーフィルター -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3">
+              ${CATEGORIES.map(cat => {
+                const active = appState.selectedCategory === cat.id;
+                return `<button onclick="selectCategory('${cat.id}')" class="px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${active ? 'bg-brand-primary text-white shadow-sm' : 'bg-brand-surface border border-brand-border text-brand-muted'}">
+                  ${cat.name}
+                </button>`;
+              }).join('')}
+            </div>
+
+            <!-- 種目カード一覧 -->
+            <div class="space-y-3.5 mt-1">
+              ${filteredExercises.map(ex => `
+                <div class="bg-brand-surface border border-brand-border rounded-3xl p-4 shadow-soft">
+                  <div class="flex items-center justify-between mb-2">
+                    <span class="text-[11px] font-bold text-brand-accent bg-brand-accentLight px-2.5 py-0.5 rounded-full">${ex.categoryName}</span>
+                    <span class="text-xs font-bold text-brand-muted">${ex.type === 'reps' ? ex.count + '回' : ex.count + '秒'} × ${ex.sets}セット</span>
+                  </div>
+                  
+                  <!-- 専門用語ではなく分かりやすい日本語を大きく表示 -->
+                  <h3 class="font-bold text-base text-brand-primary leading-snug">${ex.name}</h3>
+                  <p class="text-[11px] text-brand-muted mb-3">（${ex.subName}） ・ 鍛える場所：${ex.target}</p>
+
+                  <!-- 開始姿勢・終了姿勢のミニ図解 -->
+                  <div class="grid grid-cols-2 gap-2 mb-3">
+                    ${getExerciseIllustration(ex.id, 'start')}
+                    ${getExerciseIllustration(ex.id, 'end')}
+                  </div>
+
+                    <!-- ボタン2つ（詳細を見る / この種目を始める） -->
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="openDetailModal('${ex.id}')" class="py-3 rounded-xl bg-brand-bg border border-brand-border text-brand-primary font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+                      <i data-lucide="book-open" class="w-4 h-4 text-brand-muted"></i>
+                      <span>やり方・注意点</span>
+                    </button>
+                    <button onclick="openSingleExerciseWorkout('${ex.id}')" class="py-3 rounded-xl bg-brand-primary text-white font-bold text-xs flex items-center justify-center gap-1.5 active:scale-[0.98] transition">
+                      <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                      <span>この運動を始める</span>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectCategory(catId) {
+      appState.selectedCategory = catId;
+      switchTab('training');
+    }
+
+    /**
+     * 種目詳細モーダル（教材形式：10項目をすべて網羅）
+     */
+    function openDetailModal(exId) {
+      const ex = EXERCISES.find(e => e.id === exId);
+      if (!ex) return;
+
+      document.getElementById('detail-category-badge').textContent = ex.categoryName;
+      const body = document.getElementById('detail-modal-body');
+
+      body.innerHTML = `
+        <div>
+          <h2 class="text-xl font-bold text-brand-primary leading-snug">${ex.name}</h2>
+          <p class="text-xs text-brand-muted mt-1">一般的な名称：${ex.subName}</p>
+        </div>
+
+        <!-- 開始姿勢と終了姿勢の並列図解 -->
+        <div class="grid grid-cols-2 gap-3">
+          ${getExerciseIllustration(ex.id, 'start')}
+          ${getExerciseIllustration(ex.id, 'end')}
+        </div>
+
+        <!-- 目安スペック（部位・回数・セット・休憩） -->
+        <div class="bg-brand-bg rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs border border-brand-border">
+          <div>
+            <span class="text-brand-muted block mb-0.5">鍛えられる部位</span>
+            <span class="font-bold text-brand-primary">${ex.target}</span>
+          </div>
+          <div>
+            <span class="text-brand-muted block mb-0.5">目安の回数・時間</span>
+            <span class="font-bold text-brand-primary">${ex.type === 'reps' ? ex.count + '回' : ex.count + '秒キープ'}</span>
+          </div>
+          <div>
+            <span class="text-brand-muted block mb-0.5">セット数</span>
+            <span class="font-bold text-brand-primary">${ex.sets}セット</span>
+          </div>
+          <div>
+            <span class="text-brand-muted block mb-0.5">セット間の休憩</span>
+            <span class="font-bold text-brand-primary">${ex.rest}秒</span>
+          </div>
+        </div>
+
+        <!-- 動作の手順 -->
+        <div>
+          <h3 class="font-bold text-sm text-brand-primary mb-2.5 flex items-center gap-1.5">
+            <span class="w-1.5 h-4 bg-brand-accent rounded-full"></span>
+            <span>動作の手順</span>
+          </h3>
+          <ol class="space-y-2.5">
+            ${ex.steps.map((step, idx) => `
+              <li class="flex items-start gap-2.5 text-sm text-brand-primary leading-relaxed">
+                <span class="w-5 h-5 rounded-full bg-brand-primary text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <span>${step}</span>
+              </li>
+            `).join('')}
+          </ol>
+        </div>
+
+        <!-- 正しいフォームのポイント -->
+        <div class="bg-brand-sageLight/70 border border-brand-sage/20 rounded-2xl p-4">
+          <h4 class="font-bold text-xs text-brand-sage mb-1 flex items-center gap-1.5">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>正しいフォームのポイント</span>
+          </h4>
+          <p class="text-xs text-brand-primary leading-relaxed">${ex.points}</p>
+        </div>
+
+        <!-- 間違いやすい動き・注意点 -->
+        <div class="bg-brand-accentLight/70 border border-brand-accent/20 rounded-2xl p-4">
+          <h4 class="font-bold text-xs text-brand-accent mb-1 flex items-center gap-1.5">
+            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            <span>間違いやすい動き・注意点</span>
+          </h4>
+          <p class="text-xs text-brand-primary leading-relaxed">${ex.caution}</p>
+        </div>
+
+        <button onclick="closeDetailModal(); openSingleExerciseWorkout('${ex.id}')" class="w-full py-4 rounded-2xl bg-brand-primary text-white font-bold text-base shadow-soft flex items-center justify-center gap-2">
+          <i data-lucide="play" class="w-5 h-5 fill-current"></i>
+          <span>この運動を始める</span>
+        </button>
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    /**
+     * 5. ワン画面完結型トレーニング（マイペース進行エンジン・音声なし）
+     */
+    let workoutSession = {
+      title: '',
+      exercises: [],
+      exIndex: 0,
+      setIndex: 1,
+      phase: 'idle', // 'exercise' | 'rest' | 'paused'
+      prevPhase: 'exercise',
+      currentCount: 0,
+      targetCount: 0,
+      timerId: null,
+      wakeLock: null,
+      startTime: null
+    };
+
+    // 画面消灯防止（Screen Wake Lock API）
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator) {
+          workoutSession.wakeLock = await navigator.wakeLock.request('screen');
+          document.getElementById('wa-wakelock-badge').classList.remove('hidden');
+        } else {
+          document.getElementById('wa-wakelock-badge').classList.add('hidden');
+        }
+      } catch (err) {
+        document.getElementById('wa-wakelock-badge').classList.add('hidden');
+      }
+    }
+
+    function releaseWakeLock() {
+      if (workoutSession.wakeLock) {
+        workoutSession.wakeLock.release().catch(() => {});
+        workoutSession.wakeLock = null;
+      }
+    }
+
+    // コースの開始前プレビューを開く（1画面完結）
+    function openWorkoutPreview(progId) {
+      const prog = CURATED_PROGRAMS.find(p => p.id === progId);
+      if (!prog) return;
+      const exList = prog.exerciseIds.map(id => EXERCISES.find(e => e.id === id)).filter(Boolean);
+      setupPreviewScreen(prog.title, prog.badge, exList);
+    }
+
+    // 単一種目の開始前プレビューを開く
+    function openSingleExerciseWorkout(exId) {
+      const ex = EXERCISES.find(e => e.id === exId);
+      if (!ex) return;
+      setupPreviewScreen(ex.name, ex.categoryName, [ex]);
+    }
+
+    function setupPreviewScreen(title, tag, exList) {
+      workoutSession.title = title;
+      workoutSession.exercises = exList;
+
+      // 合計時間の概算（分）
+      let totalSec = 0;
+      exList.forEach(ex => {
+        const workSec = ex.type === 'reps' ? ex.count * ex.paceSec : ex.count;
+        totalSec += (workSec + ex.rest) * ex.sets;
+      });
+      const totalMin = Math.max(1, Math.round(totalSec / 60));
+
+      document.getElementById('wp-tag').textContent = tag;
+      document.getElementById('wp-title').textContent = title;
+      document.getElementById('wp-total-time').textContent = totalMin;
+      document.getElementById('wp-count').textContent = exList.length;
+
+      // 1画面に収まるコンパクト表示
+      const listContainer = document.getElementById('wp-exercise-list');
+      listContainer.innerHTML = exList.map((ex, idx) => `
+        <div class="bg-brand-surface border border-brand-border rounded-2xl p-3 flex items-center gap-3 shadow-sm">
+          <div class="w-16 h-12 bg-brand-bg rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-brand-border/50">
+            <span class="text-xs font-bold text-brand-accent">${idx + 1}種目目</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="font-bold text-sm text-brand-primary truncate">${ex.name}</p>
+            <p class="text-[11px] text-brand-muted mt-0.5">
+              ${ex.type === 'reps' ? ex.count + '回' : ex.count + '秒'} × ${ex.sets}セット ・ 休憩${ex.rest}秒
+            </p>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('workout-preview-screen').classList.remove('hidden');
+      document.getElementById('workout-active-screen').classList.add('hidden');
+      document.getElementById('workout-complete-screen').classList.add('hidden');
+      document.getElementById('workout-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeWorkoutOverlay() {
+      clearInterval(workoutSession.timerId);
+      releaseWakeLock();
+      document.getElementById('workout-overlay').classList.add('hidden');
+    }
+
+    // マイペーストレーニングの開始
+    function startAutoWorkout() {
+      workoutSession.exIndex = 0;
+      workoutSession.setIndex = 1;
+      workoutSession.startTime = Date.now();
+      
+      requestWakeLock();
+
+      document.getElementById('workout-preview-screen').classList.add('hidden');
+      document.getElementById('workout-active-screen').classList.remove('hidden');
+
+      startExercisePhase();
+    }
+
+    // 種目フェーズの開始（自動カウントなし・目安表示のみ）
+    function startExercisePhase() {
+      clearInterval(workoutSession.timerId);
+      workoutSession.phase = 'exercise';
+      
+      const ex = workoutSession.exercises[workoutSession.exIndex];
+      workoutSession.currentCount = 0;
+      workoutSession.targetCount = ex.count;
+
+      updateActiveScreenUI();
+
+      // 秒数キープ種目の場合のみ、経過秒数の目安を静かに表示（終了は自分のタイミングでOK）
+      if (ex.type === 'time') {
+        workoutSession.timerId = setInterval(() => {
+          if (workoutSession.phase !== 'exercise') return;
+          workoutSession.currentCount++;
+          updateCounterOnly();
+        }, 1000);
+      }
+    }
+
+    // ユーザーが「完了（次へ）」を押したときの処理
+    function completeCurrentStepManually() {
+      if (workoutSession.phase === 'paused') {
+        togglePauseWorkout();
+        return;
+      }
+      if (workoutSession.phase === 'exercise') {
+        clearInterval(workoutSession.timerId);
+        handleSetFinished();
+      } else if (workoutSession.phase === 'rest') {
+        clearInterval(workoutSession.timerId);
+        startExercisePhase();
+      }
+    }
+
+    // セット完了時の分岐（次セット前の休憩 or 次の種目 or 全完了）
+    function handleSetFinished() {
+      const ex = workoutSession.exercises[workoutSession.exIndex];
+      const isLastSet = workoutSession.setIndex >= ex.sets;
+      const isLastExercise = workoutSession.exIndex >= workoutSession.exercises.length - 1;
+
+      if (isLastSet && isLastExercise) {
+        completeAllWorkouts();
+      } else {
+        startRestPhase(isLastSet);
+      }
+    }
+
+    // 休憩フェーズの開始（目安タイマー表示＋いつでも次へ進める）
+    function startRestPhase(movingToNextExercise) {
+      clearInterval(workoutSession.timerId);
+      workoutSession.phase = 'rest';
+
+      const currentEx = workoutSession.exercises[workoutSession.exIndex];
+      workoutSession.currentCount = currentEx.rest; // 残り休憩秒数
+      workoutSession.targetCount = currentEx.rest;
+
+      if (movingToNextExercise) {
+        workoutSession.exIndex++;
+        workoutSession.setIndex = 1;
+      } else {
+        workoutSession.setIndex++;
+      }
+
+      updateActiveScreenUI();
+
+      workoutSession.timerId = setInterval(() => {
+        if (workoutSession.phase !== 'rest') return;
+
+        if (workoutSession.currentCount > 0) {
+          workoutSession.currentCount--;
+          updateCounterOnly();
+        }
+      }, 1000);
+    }
+
+    // 運動中画面のUI全体更新
+    function updateActiveScreenUI() {
+      const ex = workoutSession.exercises[workoutSession.exIndex];
+      const totalSteps = workoutSession.exercises.reduce((acc, item) => acc + item.sets, 0);
+      let completedSteps = 0;
+      for (let i = 0; i < workoutSession.exIndex; i++) {
+        completedSteps += workoutSession.exercises[i].sets;
+      }
+      completedSteps += (workoutSession.setIndex - 1);
+      const progressPct = Math.min(100, Math.max(8, Math.round((completedSteps / totalSteps) * 100)));
+
+      document.getElementById('wa-progress-text').textContent = `種目 ${workoutSession.exIndex + 1} / ${workoutSession.exercises.length} ・ セット ${workoutSession.setIndex} / ${ex.sets}`;
+      document.getElementById('wa-progress-bar').style.width = `${progressPct}%`;
+
+      const phaseBadge = document.getElementById('wa-phase-badge');
+      const visualArea = document.getElementById('wa-visual-area');
+      const instructionText = document.getElementById('wa-instruction-text');
+      const nextStepLabel = document.getElementById('wa-next-step-label');
+
+      if (workoutSession.phase === 'exercise') {
+        phaseBadge.textContent = '自分のペースで運動中';
+        phaseBadge.className = 'px-4 py-1 rounded-full text-xs font-bold bg-brand-accent text-white mb-3';
+        
+        document.getElementById('wa-exercise-name').textContent = ex.name;
+        document.getElementById('wa-exercise-sub').textContent = `（${ex.subName}）`;
+
+        // 開始姿勢・終了姿勢の図解を表示
+        visualArea.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            ${getExerciseIllustration(ex.id, 'start')}
+            ${getExerciseIllustration(ex.id, 'end')}
+          </div>
+        `;
+        instructionText.textContent = ex.points;
+        nextStepLabel.textContent = 'このセットを完了（次へ）';
+      } else {
+        phaseBadge.textContent = '休憩タイム';
+        phaseBadge.className = 'px-4 py-1 rounded-full text-xs font-bold bg-brand-sage text-white mb-3';
+        
+        document.getElementById('wa-exercise-name').textContent = '深呼吸してリラックス';
+        document.getElementById('wa-exercise-sub').textContent = `次は：${ex.name}`;
+
+        visualArea.innerHTML = `
+          <div class="py-4 flex items-center justify-center">
+            <div class="w-24 h-24 rounded-full bg-brand-sageLight border-4 border-brand-sage/30 flex items-center justify-center pulse-ring">
+              <i data-lucide="wind" class="w-10 h-10 text-brand-sage"></i>
+            </div>
+          </div>
+        `;
+        instructionText.textContent = '呼吸が整ったら、いつでも下のボタンから次の運動へ進めます。';
+        nextStepLabel.textContent = '休憩を終えて次へ進む';
+      }
+
+      // 次の種目予告
+      const isLastSet = workoutSession.setIndex >= ex.sets;
+      const hasNextEx = workoutSession.exIndex + 1 < workoutSession.exercises.length;
+      const nextNameEl = document.getElementById('wa-next-name');
+      if (nextNameEl) {
+        if (workoutSession.phase === 'rest') {
+          nextNameEl.textContent = `${ex.name}（${workoutSession.setIndex}セット目）`;
+        } else if (!isLastSet) {
+          nextNameEl.textContent = `休憩のあと、同じ種目の${workoutSession.setIndex + 1}セット目`;
+        } else if (hasNextEx) {
+          nextNameEl.textContent = workoutSession.exercises[workoutSession.exIndex + 1].name;
+        } else {
+          nextNameEl.textContent = 'このセットで終了です！';
+        }
+      }
+
+      updateCounterOnly();
+      lucide.createIcons();
+    }
+    // カウント・目安表示の更新（経過カウントなし・目安のみ表示）
+    function updateCounterOnly() {
+      const ex = workoutSession.exercises[workoutSession.exIndex];
+      const mainNum = document.getElementById('wa-main-number');
+      const mainUnit = document.getElementById('wa-main-unit');
+
+      if (workoutSession.phase === 'exercise') {
+        if (ex.type === 'reps') {
+          mainNum.textContent = `目安 ${ex.count}回`;
+          mainUnit.textContent = '';
+        } else {
+          mainNum.textContent = `目安 ${ex.count}秒`;
+          mainUnit.textContent = '';
+        }
+      } else {
+        if (workoutSession.currentCount > 0) {
+          mainNum.textContent = `残り ${workoutSession.currentCount}秒`;
+          mainUnit.textContent = '（休憩目安）';
+        } else {
+          mainNum.textContent = '準備OK';
+          mainUnit.textContent = '';
+        }
+      }
+    }
+
+    // 一時停止 / 再開ボタン（大きなボタンで操作可能）
+    function togglePauseWorkout() {
+      const btn = document.getElementById('wa-pause-btn');
+      if (workoutSession.phase !== 'paused') {
+        workoutSession.prevPhase = workoutSession.phase;
+        workoutSession.phase = 'paused';
+        btn.innerHTML = `<i data-lucide="play" class="w-4 h-4 fill-current"></i><span>再開する</span>`;
+        btn.classList.remove('bg-brand-surface', 'text-brand-primary');
+        btn.classList.add('bg-brand-accent', 'text-white', 'border-brand-accent');
+      } else {
+        workoutSession.phase = workoutSession.prevPhase;
+        btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>一時停止</span>`;
+        btn.classList.remove('bg-brand-accent', 'text-white', 'border-brand-accent');
+        btn.classList.add('bg-brand-surface', 'text-brand-primary');
+      }
+      lucide.createIcons();
+    }
+
+    // 途中終了の確認ダイアログ
+    function confirmStopWorkout() {
+      const wasPaused = workoutSession.phase === 'paused';
+      if (!wasPaused) togglePauseWorkout();
+
+      showDialog(
+        'トレーニングを終了しますか？',
+        '無理は禁物です。痛みや疲れを感じたらいつでも終了できます。',
+        [
+          {
+            text: '続ける',
+            primary: false,
+            onClick: () => {
+              if (!wasPaused) togglePauseWorkout();
+            }
+          },
+          {
+            text: '終了する',
+            primary: true,
+            onClick: () => {
+              closeWorkoutOverlay();
+            }
+          }
+        ]
+      );
+    }
+
+    // 全種目完了処理と履歴の自動保存
+    function completeAllWorkouts() {
+      clearInterval(workoutSession.timerId);
+      releaseWakeLock();
+
+      const elapsedMin = Math.max(1, Math.round((Date.now() - workoutSession.startTime) / 60000));
+      const exCount = workoutSession.exercises.length;
+
+      // 履歴に自動保存
+      appState.history.push({
+        id: Date.now().toString(),
+        date: getTodayStr(),
+        title: workoutSession.title,
+        durationMin: elapsedMin,
+        exerciseCount: exCount
+      });
+      saveAppData();
+
+      document.getElementById('wc-time').textContent = `約${elapsedMin}分`;
+      document.getElementById('wc-count').textContent = `${exCount}種目`;
+
+      document.getElementById('workout-active-screen').classList.add('hidden');
+      document.getElementById('workout-complete-screen').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function finishAndGoHome() {
+      closeWorkoutOverlay();
+      switchTab('home');
+    }
+
+    /**
+     * 6. ③ BODY RECORD タブ（数値記録・グラフ・3方向写真比較）
+     */
+    let recordSubTab = 'metrics'; // 'metrics' | 'photos'
+    let selectedChartMetric = 'weight';
+    let bodyChartInstance = null;
+
+    function renderRecordTab(container) {
+      container.innerHTML = `
+        <div class="space-y-5 animate-fade-in">
+          <!-- サブタブ切り替え（数値とグラフ / シルエット写真比較） -->
+          <div class="grid grid-cols-2 bg-brand-surface border border-brand-border p-1 rounded-2xl">
+            <button onclick="switchRecordSubTab('metrics')" class="py-2.5 rounded-xl text-xs font-bold transition ${recordSubTab === 'metrics' ? 'bg-brand-primary text-white shadow-sm' : 'text-brand-muted'}">
+              数値・変化グラフ
+            </button>
+            <button onclick="switchRecordSubTab('photos')" class="py-2.5 rounded-xl text-xs font-bold transition ${recordSubTab === 'photos' ? 'bg-brand-primary text-white shadow-sm' : 'text-brand-muted'}">
+              写真比較（正面・横・後）
+            </button>
+          </div>
+
+          <div id="record-sub-content"></div>
+        </div>
+      `;
+
+      const subContainer = document.getElementById('record-sub-content');
+      if (recordSubTab === 'metrics') {
+        renderMetricsSection(subContainer);
+      } else {
+        renderPhotosSection(subContainer);
+      }
+      lucide.createIcons();
+    }
+
+    function switchRecordSubTab(sub) {
+      recordSubTab = sub;
+      switchTab('record');
+    }
+
+    // 身体測定の入力・グラフ・履歴表示
+    function renderMetricsSection(container) {
+      const metricTypes = [
+        { key: 'weight', label: '体重', unit: 'kg' },
+        { key: 'waist', label: 'ウエスト', unit: 'cm' },
+        { key: 'hip', label: 'ヒップ', unit: 'cm' },
+        { key: 'thigh', label: '太もも', unit: 'cm' },
+        { key: 'arm', label: '二の腕', unit: 'cm' }
+      ];
+
+      // 過去（初回）と現在の比較計算
+      const validRecords = appState.metrics.filter(m => {
+        const val = parseFloat(m[selectedChartMetric]);
+        return !isNaN(val) && val > 0;
+      });
+      const firstVal = validRecords.length > 0 ? parseFloat(validRecords[0][selectedChartMetric]) : null;
+      const latestVal = validRecords.length > 0 ? parseFloat(validRecords[validRecords.length - 1][selectedChartMetric]) : null;
+      const diffVal = (firstVal !== null && latestVal !== null) ? (latestVal - firstVal).toFixed(1) : null;
+      const currentMeta = metricTypes.find(m => m.key === selectedChartMetric);
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- 変化グラフカード -->
+          <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-3">
+              ${metricTypes.map(m => `
+                <button onclick="changeChartMetric('${m.key}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${selectedChartMetric === m.key ? 'bg-brand-accent text-white' : 'bg-brand-bg text-brand-muted'}">
+                  ${m.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- 過去と現在の比較サマリー -->
+            <div class="grid grid-cols-3 gap-2 bg-brand-bg rounded-2xl p-3 mb-4 text-center">
+              <div>
+                <span class="text-[10px] text-brand-muted block">初回記録</span>
+                <span class="text-sm font-bold text-brand-primary">${firstVal !== null ? firstVal + currentMeta.unit : '--'}</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-brand-muted block">最新記録</span>
+                <span class="text-sm font-bold text-brand-primary">${latestVal !== null ? latestVal + currentMeta.unit : '--'}</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-brand-muted block">初回からの変化</span>
+                <span class="text-sm font-bold ${diffVal !== null && parseFloat(diffVal) <= 0 ? 'text-brand-sage' : 'text-brand-accent'}">
+                  ${diffVal !== null ? (parseFloat(diffVal) > 0 ? '+' + diffVal : diffVal) + currentMeta.unit : '--'}
+                </span>
+              </div>
+            </div>
+
+            <!-- グラフキャンバス -->
+            <div class="relative h-48 w-full">
+              ${validRecords.length === 0 
+                ? `<div class="h-full flex items-center justify-center text-xs text-brand-muted bg-brand-bg/50 rounded-2xl">下のフォームから数値を記録するとグラフが表示されます</div>`
+                : `<canvas id="bodyMetricsChart"></canvas>`
+              }
+            </div>
+          </div>
+
+          <!-- 数値入力フォーム（測った項目だけ入力可能） -->
+          <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+            <h3 class="font-bold text-base text-brand-primary mb-1">今日の身体を記録する</h3>
+            <p class="text-xs text-brand-muted mb-4">すべて埋める必要はありません。測った項目だけ入力してください。</p>
+            
+            <form onsubmit="saveMetricForm(event)" class="space-y-3">
+              <div>
+                <label class="text-xs font-bold text-brand-muted block mb-1">測定日</label>
+                <input type="date" id="input-metric-date" value="${getTodayStr()}" required class="w-full px-4 py-3 rounded-xl bg-brand-bg border border-brand-border text-sm font-bold text-brand-primary focus:outline-none focus:border-brand-accent">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                ${metricTypes.map(m => `
+                  <div>
+                    <label class="text-xs font-bold text-brand-muted block mb-1">${m.label}（${m.unit}）</label>
+                    <input type="number" step="0.1" id="input-metric-${m.key}" placeholder="例: ${m.key === 'weight' ? '52.5' : '64.0'}" class="w-full px-3.5 py-3 rounded-xl bg-brand-bg border border-brand-border text-sm font-bold text-brand-primary focus:outline-none focus:border-brand-accent">
+                  </div>
+                `).join('')}
+              </div>
+
+              <button type="submit" class="w-full mt-2 py-4 rounded-2xl bg-brand-primary text-white font-bold text-base shadow-soft active:scale-[0.98] transition">
+                記録を保存する
+              </button>
+            </form>
+          </div>
+
+          <!-- 過去の記録一覧（削除機能付き） -->
+          ${appState.metrics.length > 0 ? `
+            <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+              <h3 class="font-bold text-sm text-brand-primary mb-3">記録履歴</h3>
+              <div class="space-y-2.5">
+                ${appState.metrics.slice().reverse().map(item => `
+                  <div class="flex items-center justify-between bg-brand-bg p-3 rounded-2xl text-xs">
+                    <div>
+                      <span class="font-bold text-brand-primary block mb-1">${formatDateJP(item.date)}</span>
+                      <div class="flex flex-wrap gap-2 text-brand-muted">
+                        ${item.weight ? `<span>体重:${item.weight}kg</span>` : ''}
+                        ${item.waist ? `<span>W:${item.waist}cm</span>` : ''}
+                        ${item.hip ? `<span>H:${item.hip}cm</span>` : ''}
+                        ${item.thigh ? `<span>太もも:${item.thigh}cm</span>` : ''}
+                        ${item.arm ? `<span>二の腕:${item.arm}cm</span>` : ''}
+                      </div>
+                    </div>
+                    <button onclick="deleteMetric('${item.id}')" class="p-2 text-brand-muted hover:text-brand-accent" aria-label="削除">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      if (validRecords.length > 0) {
+        setTimeout(() => drawBodyChart(validRecords, currentMeta), 50);
+      }
+    }
+
+    function changeChartMetric(key) {
+      selectedChartMetric = key;
+      switchTab('record');
+    }
+
+    function drawBodyChart(records, meta) {
+      const ctx = document.getElementById('bodyMetricsChart');
+      if (!ctx) return;
+
+      if (bodyChartInstance) {
+        bodyChartInstance.destroy();
+      }
+
+      bodyChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: records.map(r => formatDateJP(r.date)),
+          datasets: [{
+            label: `${meta.label} (${meta.unit})`,
+            data: records.map(r => parseFloat(r[meta.key])),
+            borderColor: '#C87D6B',
+            backgroundColor: 'rgba(200, 125, 107, 0.12)',
+            borderWidth: 3,
+            pointBackgroundColor: '#FFFFFF',
+            pointBorderColor: '#C87D6B',
+            pointBorderWidth: 2.5,
+            pointRadius: 5,
+            tension: 0.35,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 }, color: '#8A94A0' }
+            },
+            y: {
+              grid: { color: '#EBE8E2' },
+              ticks: { font: { size: 10 }, color: '#8A94A0' }
+            }
+          }
+        }
+      });
+    }
+
+    function saveMetricForm(e) {
+      e.preventDefault();
+      const date = document.getElementById('input-metric-date').value;
+      const weight = document.getElementById('input-metric-weight').value;
+      const waist = document.getElementById('input-metric-waist').value;
+      const hip = document.getElementById('input-metric-hip').value;
+      const thigh = document.getElementById('input-metric-thigh').value;
+      const arm = document.getElementById('input-metric-arm').value;
+
+      if (!weight && !waist && !hip && !thigh && !arm) {
+        showDialog('入力の確認', '少なくとも1つの項目を入力してください。', [{ text: 'OK', primary: true }]);
+        return;
+      }
+
+      // 同日のデータがあれば更新、なければ新規追加
+      const existingIndex = appState.metrics.findIndex(m => m.date === date);
+      const newEntry = {
+        id: existingIndex >= 0 ? appState.metrics[existingIndex].id : Date.now().toString(),
+        date,
+        weight: weight || (existingIndex >= 0 ? appState.metrics[existingIndex].weight : ''),
+        waist: waist || (existingIndex >= 0 ? appState.metrics[existingIndex].waist : ''),
+        hip: hip || (existingIndex >= 0 ? appState.metrics[existingIndex].hip : ''),
+        thigh: thigh || (existingIndex >= 0 ? appState.metrics[existingIndex].thigh : ''),
+        arm: arm || (existingIndex >= 0 ? appState.metrics[existingIndex].arm : '')
+      };
+
+      if (existingIndex >= 0) {
+        appState.metrics[existingIndex] = newEntry;
+      } else {
+        appState.metrics.push(newEntry);
+        appState.metrics.sort((a, b) => a.date.localeCompare(b.date));
+      }
+
+      saveAppData();
+      switchTab('record');
+    }
+
+    function deleteMetric(id) {
+      showDialog('記録の削除', 'この日の数値記録を削除しますか？', [
+        { text: 'キャンセル', primary: false },
+        {
+          text: '削除する',
+          primary: true,
+          onClick: () => {
+            appState.metrics = appState.metrics.filter(m => m.id !== id);
+            saveAppData();
+            switchTab('record');
+          }
+        }
+      ]);
+    }
+
+    /**
+     * 写真記録＆過去・現在比較セクション（プライバシー保護・端末内保存）
+     */
+    let compareDirection = 'front'; // 'front' | 'side' | 'back'
+    let leftPhotoIndex = 0;
+    let rightPhotoIndex = 0;
+
+    function renderPhotosSection(container) {
+      const dirLabels = { front: '正面', side: '横向き', back: '後ろ姿' };
+      const filteredPhotos = appState.photos.filter(p => p.direction === compareDirection);
+
+      if (filteredPhotos.length > 0) {
+        if (leftPhotoIndex >= filteredPhotos.length) leftPhotoIndex = 0;
+        if (rightPhotoIndex >= filteredPhotos.length) rightPhotoIndex = filteredPhotos.length - 1;
+        if (filteredPhotos.length >= 2 && leftPhotoIndex === rightPhotoIndex) {
+          leftPhotoIndex = 0;
+          rightPhotoIndex = filteredPhotos.length - 1;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="space-y-5">
+          <!-- プライバシー安心バナー -->
+          <div class="bg-brand-sageLight/70 border border-brand-sage/20 rounded-2xl p-3.5 flex items-center gap-2.5 text-xs text-brand-primary">
+            <i data-lucide="lock" class="w-4 h-4 text-brand-sage shrink-0"></i>
+            <span>写真は外部サーバーへ送信されず、<strong>お使いのスマホ内だけ</strong>に安全に保存されます。</span>
+          </div>
+
+          <!-- 過去と現在の比較ビュー -->
+          <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-base text-brand-primary">シルエット比較</h3>
+              <div class="flex gap-1 bg-brand-bg p-1 rounded-xl">
+                ${Object.entries(dirLabels).map(([key, label]) => `
+                  <button onclick="setCompareDirection('${key}')" class="px-3 py-1 rounded-lg text-xs font-bold transition ${compareDirection === key ? 'bg-brand-primary text-white' : 'text-brand-muted'}">
+                    ${label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${filteredPhotos.length === 0 ? `
+              <div class="py-12 text-center bg-brand-bg rounded-2xl border border-dashed border-brand-border">
+                <i data-lucide="camera" class="w-8 h-8 text-brand-muted mx-auto mb-2"></i>
+                <p class="text-xs text-brand-muted">「${dirLabels[compareDirection]}」の写真がまだありません。<br>下のボタンから登録しましょう。</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-2 gap-3">
+                <!-- 左（過去） -->
+                <div class="space-y-2">
+                  <select onchange="updatePhotoCompareIdx('left', this.value)" class="w-full text-xs font-bold bg-brand-bg border border-brand-border rounded-xl px-2.5 py-2 text-brand-primary">
+                    ${filteredPhotos.map((p, i) => `<option value="${i}" ${i === leftPhotoIndex ? 'selected' : ''}>${formatDateJP(p.date)}</option>`).join('')}
+                  </select>
+                  <div class="aspect-[3/4] bg-brand-bg rounded-2xl overflow-hidden border border-brand-border relative">
+                    <img src="${filteredPhotos[leftPhotoIndex].dataUrl}" alt="過去の写真" class="w-full h-full object-cover">
+                    <span class="absolute bottom-2 left-2 bg-brand-primary/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">BEFORE</span>
+                  </div>
+                </div>
+
+                <!-- 右（現在） -->
+                <div class="space-y-2">
+                  <select onchange="updatePhotoCompareIdx('right', this.value)" class="w-full text-xs font-bold bg-brand-bg border border-brand-border rounded-xl px-2.5 py-2 text-brand-primary">
+                    ${filteredPhotos.map((p, i) => `<option value="${i}" ${i === rightPhotoIndex ? 'selected' : ''}>${formatDateJP(p.date)}</option>`).join('')}
+                  </select>
+                  <div class="aspect-[3/4] bg-brand-bg rounded-2xl overflow-hidden border border-brand-border relative">
+                    <img src="${filteredPhotos[rightPhotoIndex].dataUrl}" alt="現在の写真" class="w-full h-full object-cover">
+                    <span class="absolute bottom-2 left-2 bg-brand-accent/90 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">AFTER</span>
+                  </div>
+                </div>
+              </div>
+            `}
+          </div>
+
+          <!-- 新しい写真を保存するカード -->
+          <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+            <h3 class="font-bold text-base text-brand-primary mb-3">新しい写真を保存する</h3>
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="text-xs font-bold text-brand-muted block mb-1">撮影日</label>
+                  <input type="date" id="photo-date-input" value="${getTodayStr()}" class="w-full px-3 py-2.5 rounded-xl bg-brand-bg border border-brand-border text-xs font-bold text-brand-primary">
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-brand-muted block mb-1">向き</label>
+                  <select id="photo-dir-input" class="w-full px-3 py-2.5 rounded-xl bg-brand-bg border border-brand-border text-xs font-bold text-brand-primary">
+                    <option value="front">正面</option>
+                    <option value="side">横向き</option>
+                    <option value="back">後ろ姿</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="w-full py-4 rounded-2xl bg-brand-primary text-white font-bold text-sm shadow-soft flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+                <span>写真を選ぶ / 撮影する</span>
+                <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <!-- 保存済み写真一覧（削除用） -->
+          ${appState.photos.length > 0 ? `
+            <div class="bg-brand-surface border border-brand-border rounded-3xl p-5 shadow-soft">
+              <h3 class="font-bold text-sm text-brand-primary mb-3">保存済みの写真管理</h3>
+              <div class="grid grid-cols-3 gap-2.5">
+                ${appState.photos.slice().reverse().map(p => `
+                  <div class="relative aspect-[3/4] rounded-xl overflow-hidden border border-brand-border">
+                    <img src="${p.dataUrl}" class="w-full h-full object-cover">
+                    <div class="absolute inset-x-0 bottom-0 bg-black/60 text-white text-[9px] px-1.5 py-1 flex items-center justify-between">
+                      <span>${formatDateJP(p.date)} (${dirLabels[p.direction]})</span>
+                      <button onclick="deletePhoto('${p.id}')" class="text-red-300"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function setCompareDirection(dir) {
+      compareDirection = dir;
+      leftPhotoIndex = 0;
+      rightPhotoIndex = 999;
+      switchTab('record');
+    }
+
+    function updatePhotoCompareIdx(side, val) {
+      if (side === 'left') leftPhotoIndex = parseInt(val, 10);
+      if (side === 'right') rightPhotoIndex = parseInt(val, 10);
+      switchTab('record');
+    }
+
+    // 画像を自動リサイズ＆圧縮してlocalStorage容量を節約しながら保存
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const date = document.getElementById('photo-date-input').value || getTodayStr();
+      const direction = document.getElementById('photo-dir-input').value;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxWidth = 480; // スマホ表示に十分な高画質かつ軽量サイズ
+          const scale = Math.min(1, maxWidth / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+
+          appState.photos.push({
+            id: Date.now().toString(),
+            date,
+            direction,
+            dataUrl: compressedDataUrl
+          });
+          appState.photos.sort((a, b) => a.date.localeCompare(b.date));
+          saveAppData();
+
+          compareDirection = direction;
+          rightPhotoIndex = 999;
+          switchTab('record');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deletePhoto(id) {
+      showDialog('写真の削除', 'この写真を削除しますか？', [
+        { text: 'キャンセル', primary: false },
+        {
+          text: '削除する',
+          primary: true,
+          onClick: () => {
+            appState.photos = appState.photos.filter(p => p.id !== id);
+            saveAppData();
+            switchTab('record');
+          }
+        }
+      ]);
+    }
+
+    /**
+     * 7. カスタムダイアログ＆安全ガイド
+     */
+    function showDialog(title, message, buttons) {
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+      
+      const btnContainer = document.getElementById('dialog-buttons');
+      btnContainer.innerHTML = buttons.map((b, idx) => `
+        <button id="dlg-btn-${idx}" class="flex-1 py-3 rounded-xl font-bold text-sm transition ${b.primary ? 'bg-brand-primary text-white' : 'bg-brand-bg text-brand-muted border border-brand-border'}">
+          ${b.text}
+        </button>
+      `).join('');
+
+      buttons.forEach((b, idx) => {
+        document.getElementById(`dlg-btn-${idx}`).onclick = () => {
+          document.getElementById('custom-dialog').classList.add('hidden');
+          if (b.onClick) b.onClick();
+        };
+      });
+
+      document.getElementById('custom-dialog').classList.remove('hidden');
+    }
+
+    function openSafetyModal() {
+      showDialog(
+        '安全にボディメイクを行うために',
+        '・膝や腰などに痛みや違和感が出た場合は、すぐに運動を中止してください。\n・呼吸を止めず、ゆっくりとした動作を心がけましょう。\n・データはすべてお使いのブラウザ内に保存されます。iPhoneの「ホーム画面に追加」を使うとアプリのように快適にご利用いただけます。',
+        [{ text: 'わかりました', primary: true }]
+      );
+    }
+
+    // アプリ初期化
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAppData();
+      switchTab('home');
+    });
+  </script>
+</body>
+</html>
