@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>あみメモ - 編み方＆段数カウンター</title>
+  <style>
+    /* =========================================
+       カラー変数・デザインシステム
+       ========================================= */
+    :root {
+      --bg-color: #F7F5F0;         /* 生成りベージュ背景 */
+      --card-bg: #FFFFFF;          /* カード白背景 */
+      --text-main: #2C2A29;        /* 濃茶チャコール */
+      --text-sub: #75706B;         /* サブテキスト */
+      --accent: #C86D51;           /* テラコッタ（メインボタン） */
+      --accent-hover: #B35C41;
+      --accent-soft: #FDF3F0;
+      --secondary: #4A6B82;        /* スレートブルー（カウンター） */
+      --border: #E6E1D6;           /* 優しい枠線 */
+      --danger: #D9534F;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 16px rgba(44, 42, 41, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 95px;
+      overflow-x: hidden;
+    }
+
+    /* =========================================
+       ヘッダー
+       ========================================= */
+    header {
+      background-color: var(--card-bg);
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .app-title {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .backup-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn-mini {
+      background: var(--bg-color);
+      border: 1px solid var(--border);
+      color: var(--text-sub);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .btn-mini:active {
+      background: var(--border);
+    }
+
+    /* =========================================
+       メインコンテナ
+       ========================================= */
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* =========================================
+       カードデザイン（レシピ一覧）
+       ========================================= */
+    .recipe-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .recipe-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+      word-break: break-word;
+    }
+
+    .badge-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      background: var(--bg-color);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .badge.accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: rgba(200, 109, 81, 0.2);
+    }
+
+    /* =========================================
+       片手操作用・大型段数カウンター
+       ========================================= */
+    .counter-box {
+      background: var(--bg-color);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .counter-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .counter-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .counter-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--secondary);
+      line-height: 1.2;
+    }
+
+    .counter-total {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-sub);
+    }
+
+    .counter-btns {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-count {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: none;
+      font-size: 26px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .btn-minus {
+      background: var(--card-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-plus {
+      background: var(--secondary);
+      color: #FFFFFF;
+    }
+
+    .btn-count:active {
+      transform: scale(0.94);
+    }
+
+    /* メモ表示エリア */
+    .recipe-memo {
+      font-size: 15px;
+      color: var(--text-main);
+      background: #FAFAFA;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      white-space: pre-wrap;
+      margin-bottom: 14px;
+      border-left: 3px solid var(--accent);
+      word-break: break-word;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .btn-action {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-main);
+    }
+
+    .btn-action.delete {
+      color: var(--danger);
+      border-color: rgba(217, 83, 79, 0.3);
+    }
+
+    /* =========================================
+       下部固定・新規作成ボタン
+       ========================================= */
+    .fab-container {
+      position: fixed;
+      bottom: 20px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      padding: 0 20px;
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    .btn-fab {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 560px;
+      height: 56px;
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 28px;
+      font-size: 17px;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(200, 109, 81, 0.4);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-fab:active {
+      background: var(--accent-hover);
+      transform: scale(0.98);
+    }
+
+    /* =========================================
+       モーダル共通
+       ========================================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 200;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--card-bg);
+      width: 100%;
+      max-width: 600px;
+      max-height: 92vh;
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      overflow-y: auto;
+      animation: slideUp 0.25s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .btn-close {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-color);
+      font-size: 20px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-main);
+    }
+
+    /* iOSズーム防止（16px以上） */
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      font-size: 16px;
+      padding: 12px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #FAFAFA;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    /* ワンタップ選択チップ */
+    .chip-scroll {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 22px;
+      border: 1.5px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .chip.selected {
+      background: var(--accent);
+      color: #FFFFFF;
+      border-color: var(--accent);
+    }
+
+    .row-2col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-save {
+      width: 100%;
+      height: 54px;
+      background: var(--accent);
+      color: #FFFFFF;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    /* トースト通知＆カスタム確認ダイアログ */
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(44, 42, 41, 0.92);
+      color: #FFFFFF;
+      padding: 10px 20px;
+      border-radius: 24px;
+      font-size: 14px;
+      font-weight: 600;
+      z-index: 300;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .confirm-box {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 90%;
+      max-width: 360px;
+      margin: auto;
+      text-align: center;
+    }
+
+    .confirm-btns {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .confirm-btns button {
+      flex: 1;
+      height: 48px;
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-sub);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ヘッダー＆バックアップ機能 -->
+  <header>
+    <h1 class="app-title">🧶 あみメモ</h1>
+    <div class="backup-controls">
+      <button type="button" class="btn-mini" id="btnHelp">？使い方</button>
+      <button type="button" class="btn-mini" id="btnExport">データを書き出す</button>
+      <button type="button" class="btn-mini" id="btnImport">データを読み込む</button>
+      <input type="file" id="fileInput" accept=".json" style="display: none;">
+    </div>
+  </header>
+
+  <!-- レシピ一覧エリア -->
+  <main id="recipeList"></main>
+
+  <!-- 下部固定・新規追加ボタン -->
+  <div class="fab-container">
+    <button type="button" class="btn-fab" id="btnOpenNew">＋ 新しい編み方をメモする</button>
+  </div>
+
+  <!-- 新規・編集モーダル -->
+  <div class="modal-overlay" id="editModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">新しい編み方メモ</h2>
+        <button type="button" class="btn-close" id="btnCloseModal">✕</button>
+      </div>
+
+      <form id="recipeForm">
+        <input type="hidden" id="editId">
+
+        <div class="form-group">
+          <label class="form-label" for="inputTitle">作品名</label>
+          <input type="text" id="inputTitle" placeholder="例：差し込みマフラー" required>
+        </div>
+
+        <!-- ワンタップ選択：針の号数 -->
+        <div class="form-group">
+          <label class="form-label">かぎ針・棒針の号数（タップで選択）</label>
+          <div class="chip-scroll" id="hookChips">
+            <button type="button" class="chip" data-val="5/0号">5/0号</button>
+            <button type="button" class="chip" data-val="6/0号">6/0号</button>
+            <button type="button" class="chip" data-val="7/0号">7/0号</button>
+            <button type="button" class="chip" data-val="8/0号">8/0号</button>
+            <button type="button" class="chip" data-val="10/0号">10/0号</button>
+            <button type="button" class="chip" data-val="ジャンボ">ジャンボ</button>
+          </div>
+          <input type="text" id="inputHook" placeholder="その他（自由入力も可）" style="margin-top: 8px;">
+        </div>
+
+        <!-- ワンタップ選択：毛糸の太さ -->
+        <div class="form-group">
+          <label class="form-label">毛糸の太さ</label>
+          <div class="chip-scroll" id="yarnChips">
+            <button type="button" class="chip" data-val="中細">中細</button>
+            <button type="button" class="chip" data-val="合太">合太</button>
+            <button type="button" class="chip" data-val="並太">並太</button>
+            <button type="button" class="chip" data-val="極太">極太</button>
+          </div>
+          <input type="hidden" id="inputYarn">
+        </div>
+
+        <!-- 目数・目標段数 -->
+        <div class="form-group row-2col">
+          <div>
+            <label class="form-label" for="inputStitches">作り目（目数）</label>
+            <input type="number" id="inputStitches" inputmode="numeric" placeholder="例：140">
+          </div>
+          <div>
+            <label class="form-label" for="inputTargetRows">目標の段数</label>
+            <input type="number" id="inputTargetRows" inputmode="numeric" placeholder="例：13">
+          </div>
+        </div>
+
+        <!-- 編み方メモ（記号ボタン付き） -->
+        <div class="form-group">
+          <label class="form-label" for="inputMemo">編み方・配色メモ</label>
+          <div class="chip-scroll" style="margin-bottom: 8px;" id="quickTextChips">
+            <button type="button" class="chip" data-insert="鎖編み ">＋鎖編み</button>
+            <button type="button" class="chip" data-insert="細編み ">＋細編み</button>
+            <button type="button" class="chip" data-insert="長編み ">＋長編み</button>
+            <button type="button" class="chip" data-insert="段目：">＋段目：</button>
+          </div>
+          <textarea id="inputMemo" placeholder="段数ごとの色替えや、通し穴の位置などをメモできます"></textarea>
+        </div>
+
+        <button type="submit" class="btn-save">この内容で保存する</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- カスタム削除確認モーダル -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="confirm-box">
+      <p style="font-size: 16px; font-weight: 700; margin: 0 0 8px;">このメモを削除しますか？</p>
+      <p style="font-size: 13px; color: var(--text-sub); margin: 0;">削除すると元に戻せません。</p>
+      <div class="confirm-btns">
+        <button type="button" id="btnCancelDelete" style="background: var(--bg-color); color: var(--text-main);">キャンセル</button>
+        <button type="button" id="btnConfirmDelete" style="background: var(--danger); color: #FFF;">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 使い方ガイドモーダル -->
+  <div class="modal-overlay" id="helpModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title">📖 データの保存と引き継ぎ方法</h2>
+        <button type="button" class="btn-close" id="btnCloseHelp">✕</button>
+      </div>
+      <div style="font-size: 15px; line-height: 1.7; color: var(--text-main);">
+        <p style="margin-top: 0;">普段はスマホの中に自動保存されますが、機種変更やデータ消失に備えてバックアップが取れます。</p>
+        
+        <div style="background: var(--bg-color); padding: 14px; border-radius: 12px; margin-bottom: 14px;">
+          <p style="font-weight: 700; margin: 0 0 6px; color: var(--accent);">1. データを書き出す（バックアップ保存）</p>
+          <p style="margin: 0; font-size: 14px;">
+            ① 右上の「データを書き出す」をタップ<br>
+            ②「ダウンロード」を押すと、iPhoneの「ファイル」アプリ内に保存されます。<br>
+            ※LINEのKeepメモ等に送っておくと安心です。
+          </p>
+        </div>
+
+        <div style="background: var(--bg-color); padding: 14px; border-radius: 12px; margin-bottom: 16px;">
+          <p style="font-weight: 700; margin: 0 0 6px; color: var(--secondary);">2. データを読み込む（バックアップ復元）</p>
+          <p style="margin: 0; font-size: 14px;">
+            ① 右上の「データを読み込む」をタップ<br>
+            ②「ファイルを選択」から保存したファイル（.json）を選びます。<br>
+            ※現在のメモは読み込んだ内容に上書きされます。
+          </p>
+        </div>
+      </div>
+      <button type="button" class="btn-save" id="btnOkHelp">とじる</button>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toast">保存しました</div>
+
+  <script>
+    /* =========================================
+       定数・初期データ（localStorageキー：あみメモ_data）
+       ========================================= */
+    const STORAGE_KEY = 'あみメモ_data';
+
+    const DEFAULT_RECIPES = [
+      {
+        id: 'sample-muffler-01',
+        title: '差し込みマフラー（男女兼用）',
+        hook: '8/0号',
+        yarn: '並太',
+        stitches: '140',
+        targetRows: '13',
+        currentRow: 0,
+        memo: '【完成目安】17×88cm\n【作り目】鎖140目（＋立ち上がり3目）\n・1〜8段：白（6〜7段目に穴：端21目→鎖14目飛ばす）\n・9〜11段：ダークグレー（3段）\n・12〜13段：ブルー（2段）\n・仕上げ：細編み1周（白か青）'
+      },
+      {
+        id: 'sample-guide-01',
+        title: '📌 データの書き出し・読み込み方法',
+        hook: '',
+        yarn: '',
+        stitches: '',
+        targetRows: '',
+        currentRow: 0,
+        memo: '【データを書き出す（保存）】\n1. 右上の「データを書き出す」をタップ\n2.「ダウンロード」を押すとiPhoneの「ファイル」アプリに保存されます。\n\n【データを読み込む（復元）】\n1. 右上の「データを読み込む」をタップ\n2. 保存したファイル（.json）を選択すると復元されます（※現在のデータは上書きされます）。'
+      }
+    ];
+
+    let recipes = [];
+    let deleteTargetId = null;
+
+    /* =========================================
+       データ読み書き（localStorage）
+       ========================================= */
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          recipes = JSON.parse(saved);
+        } else {
+          recipes = [...DEFAULT_RECIPES];
+          saveData();
+        }
+      } catch (e) {
+        recipes = [...DEFAULT_RECIPES];
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+      } catch (e) {
+        showToast('保存容量がいっぱいです');
+      }
+    }
+
+    /* =========================================
+       画面描画処理
+       ========================================= */
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderRecipes() {
+      const listEl = document.getElementById('recipeList');
+      listEl.innerHTML = '';
+
+      if (recipes.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <p style="font-size: 40px; margin: 0 0 10px;">🧶</p>
+            <p style="font-weight: 700; font-size: 16px;">まだメモがありません</p>
+            <p style="font-size: 14px;">下のボタンから新しい編み方を登録しましょう</p>
+          </div>
+        `;
+        return;
+      }
+
+      recipes.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'recipe-card';
+
+        // バッジ（号数・毛糸・目数）
+        let badgesHtml = '';
+        if (item.hook) badgesHtml += `<span class="badge accent">針：${escapeHTML(item.hook)}</span>`;
+        if (item.yarn) badgesHtml += `<span class="badge">糸：${escapeHTML(item.yarn)}</span>`;
+        if (item.stitches) badgesHtml += `<span class="badge">作り目：${escapeHTML(item.stitches)}目</span>`;
+
+        // 目標段数表示
+        const targetText = item.targetRows ? ` / ${escapeHTML(item.targetRows)}段` : '段';
+
+        // カウンター表示（説明用メモ以外に表示）
+        const counterHtml = item.id === 'sample-guide-01' ? '' : `
+          <div class="counter-box">
+            <div class="counter-info">
+              <span class="counter-label">いま編んでいる段数</span>
+              <div>
+                <span class="counter-value">${item.currentRow || 0}</span>
+                <span class="counter-total">${targetText}</span>
+              </div>
+            </div>
+            <div class="counter-btns">
+              <button type="button" class="btn-count btn-minus" onclick="changeCount('${item.id}', -1)" aria-label="1段減らす">−</button>
+              <button type="button" class="btn-count btn-plus" onclick="changeCount('${item.id}', 1)" aria-label="1段増やす">＋</button>
+            </div>
+          </div>
+        `;
+
+        card.innerHTML = `
+          <div class="card-header">
+            <h2 class="recipe-title">${escapeHTML(item.title)}</h2>
+          </div>
+          ${badgesHtml ? `<div class="badge-group">${badgesHtml}</div>` : ''}
+          ${counterHtml}
+          ${item.memo ? `<div class="recipe-memo">${escapeHTML(item.memo)}</div>` : ''}
+          <div class="card-actions">
+            <button type="button" class="btn-action" onclick="openEditModal('${item.id}')">編集する</button>
+            <button type="button" class="btn-action delete" onclick="askDelete('${item.id}')">削除</button>
+          </div>
+        `;
+
+        listEl.appendChild(card);
+      });
+    }
+
+    /* =========================================
+       段数カウンター操作
+       ========================================= */
+    window.changeCount = function(id, delta) {
+      const target = recipes.find(r => r.id === id);
+      if (!target) return;
+      const nextVal = (target.currentRow || 0) + delta;
+      target.currentRow = nextVal < 0 ? 0 : nextVal;
+      saveData();
+      renderRecipes();
+    };
+
+    /* =========================================
+       新規・編集モーダル操作
+       ========================================= */
+    const editModal = document.getElementById('editModal');
+    const form = document.getElementById('recipeForm');
+
+    function resetChips() {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    }
+
+    // 新規作成を開く
+    document.getElementById('btnOpenNew').addEventListener('click', () => {
+      document.getElementById('modalTitle').textContent = '新しい編み方メモ';
+      document.getElementById('editId').value = '';
+      form.reset();
+      document.getElementById('inputYarn').value = '';
+      resetChips();
+      editModal.classList.add('active');
+    });
+
+    // 編集を開く
+    window.openEditModal = function(id) {
+      const target = recipes.find(r => r.id === id);
+      if (!target) return;
+
+      document.getElementById('modalTitle').textContent = '編み方メモを編集';
+      document.getElementById('editId').value = target.id;
+      document.getElementById('inputTitle').value = target.title || '';
+      document.getElementById('inputHook').value = target.hook || '';
+      document.getElementById('inputYarn').value = target.yarn || '';
+      document.getElementById('inputStitches').value = target.stitches || '';
+      document.getElementById('inputTargetRows').value = target.targetRows || '';
+      document.getElementById('inputMemo').value = target.memo || '';
+
+      resetChips();
+      document.querySelectorAll('#hookChips .chip').forEach(c => {
+        if (c.dataset.val === target.hook) c.classList.add('selected');
+      });
+      document.querySelectorAll('#yarnChips .chip').forEach(c => {
+        if (c.dataset.val === target.yarn) c.classList.add('selected');
+      });
+
+      editModal.classList.add('active');
+    };
+
+    document.getElementById('btnCloseModal').addEventListener('click', () => {
+      editModal.classList.remove('active');
+    });
+
+    // チップ選択イベント（針の号数）
+    document.querySelectorAll('#hookChips .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('#hookChips .chip').forEach(c => c.classList.remove('selected'));
+        chip.classList.add('selected');
+        document.getElementById('inputHook').value = chip.dataset.val;
+      });
+    });
+
+    // チップ選択イベント（毛糸の太さ）
+    document.querySelectorAll('#yarnChips .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const isSelected = chip.classList.contains('selected');
+        document.querySelectorAll('#yarnChips .chip').forEach(c => c.classList.remove('selected'));
+        if (!isSelected) {
+          chip.classList.add('selected');
+          document.getElementById('inputYarn').value = chip.dataset.val;
+        } else {
+          document.getElementById('inputYarn').value = '';
+        }
+      });
+    });
+
+    // クイック単語挿入（メモ欄）
+    document.querySelectorAll('#quickTextChips .chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const memoEl = document.getElementById('inputMemo');
+        const insertStr = chip.dataset.insert;
+        const start = memoEl.selectionStart || memoEl.value.length;
+        const end = memoEl.selectionEnd || memoEl.value.length;
+        memoEl.value = memoEl.value.substring(0, start) + insertStr + memoEl.value.substring(end);
+        memoEl.focus();
+        memoEl.selectionStart = memoEl.selectionEnd = start + insertStr.length;
+      });
+    });
+
+    // 保存処理
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const title = document.getElementById('inputTitle').value.trim();
+      const hook = document.getElementById('inputHook').value.trim();
+      const yarn = document.getElementById('inputYarn').value.trim();
+      const stitches = document.getElementById('inputStitches').value.trim();
+      const targetRows = document.getElementById('inputTargetRows').value.trim();
+      const memo = document.getElementById('inputMemo').value.trim();
+
+      if (!title) return;
+
+      if (id) {
+        const target = recipes.find(r => r.id === id);
+        if (target) {
+          target.title = title;
+          target.hook = hook;
+          target.yarn = yarn;
+          target.stitches = stitches;
+          target.targetRows = targetRows;
+          target.memo = memo;
+        }
+      } else {
+        recipes.unshift({
+          id: 'recipe-' + Date.now(),
+          title,
+          hook,
+          yarn,
+          stitches,
+          targetRows,
+          currentRow: 0,
+          memo
+        });
+      }
+
+      saveData();
+      renderRecipes();
+      editModal.classList.remove('active');
+      showToast('保存しました');
+    });
+
+    /* =========================================
+       削除確認ダイアログ
+       ========================================= */
+    const confirmModal = document.getElementById('confirmModal');
+
+    window.askDelete = function(id) {
+      deleteTargetId = id;
+      confirmModal.classList.add('active');
+    };
+
+    document.getElementById('btnCancelDelete').addEventListener('click', () => {
+      deleteTargetId = null;
+      confirmModal.classList.remove('active');
+    });
+
+    document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+      if (deleteTargetId) {
+        recipes = recipes.filter(r => r.id !== deleteTargetId);
+        saveData();
+        renderRecipes();
+        showToast('削除しました');
+      }
+      deleteTargetId = null;
+      confirmModal.classList.remove('active');
+    });
+
+    /* =========================================
+       使い方ガイドモーダル開閉
+       ========================================= */
+    const helpModal = document.getElementById('helpModal');
+    document.getElementById('btnHelp').addEventListener('click', () => {
+      helpModal.classList.add('active');
+    });
+    document.getElementById('btnCloseHelp').addEventListener('click', () => {
+      helpModal.classList.remove('active');
+    });
+    document.getElementById('btnOkHelp').addEventListener('click', () => {
+      helpModal.classList.remove('active');
+    });
+
+    /* =========================================
+       バックアップ機能（JSON書き出し・読み込み）
+       ========================================= */
+    document.getElementById('btnExport').addEventListener('click', () => {
+      try {
+        const dataStr = JSON.stringify(recipes, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `あみメモ_バックアップ_${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('データを書き出しました');
+      } catch (e) {
+        showToast('書き出しに失敗しました');
+      }
+    });
+
+    const fileInput = document.getElementById('fileInput');
+    document.getElementById('btnImport').addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const imported = JSON.parse(event.target.result);
+          if (Array.isArray(imported)) {
+            recipes = imported;
+            saveData();
+            renderRecipes();
+            showToast('データを読み込みました');
+          } else {
+            showToast('正しいバックアップファイルではありません');
+          }
+        } catch (err) {
+          showToast('ファイルの読み込みに失敗しました');
+        }
+        fileInput.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    /* =========================================
+       トースト通知表示
+       ========================================= */
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+
+    // 初期起動
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      renderRecipes();
+    });
+  </script>
+</body>
+</html>
