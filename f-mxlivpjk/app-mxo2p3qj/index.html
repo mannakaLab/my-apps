@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>はなケア予報 - 寒暖差・花粉の先回りケア</title>
+  <style>
+    /* ==========================================================================
+       ベース変数・デザインシステム（iPhoneでの視認性・片手操作を最優先）
+       ========================================================================== */
+    :root {
+      --bg-color: #f4f7f9;
+      --card-bg: #ffffff;
+      --text-main: #1e293b;
+      --text-sub: #64748b;
+      --border-color: #e2e8f0;
+      --primary: #0284c7;
+      --primary-light: #e0f2fe;
+      --primary-dark: #0369a1;
+
+      /* アラートレベルカラー */
+      --safe-bg: #ecfdf5;
+      --safe-text: #047857;
+      --safe-border: #a7f3d0;
+
+      --warn-bg: #fffbeb;
+      --warn-text: #b45309;
+      --warn-border: #fde68a;
+
+      --danger-bg: #fef2f2;
+      --danger-text: #b91c1c;
+      --danger-border: #fecaca;
+
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: #0f172a;
+        --card-bg: #1e293b;
+        --text-main: #f1f5f9;
+        --text-sub: #94a3b8;
+        --border-color: #334155;
+        --primary: #38bdf8;
+        --primary-light: #0c4a6e;
+        --primary-dark: #7dd3fc;
+
+        --safe-bg: #064e3b;
+        --safe-text: #6ee7b7;
+        --safe-border: #065f46;
+
+        --warn-bg: #451a03;
+        --warn-text: #fcd34d;
+        --warn-border: #78350f;
+
+        --danger-bg: #450a0a;
+        --danger-text: #fca5a5;
+        --danger-border: #7f1d1d;
+
+        --shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    /* ==========================================================================
+       ヘッダー・地点切り替えバー
+       ========================================================================== */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .app-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-location-toggle {
+      min-height: 44px;
+      padding: 8px 14px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      max-width: 210px;
+    }
+
+    .btn-location-toggle span.loc-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================================================
+       地点登録パネル（折りたたみ式）
+       ========================================================================== */
+    .location-panel {
+      display: none;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .location-panel.open {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      color: var(--text-main);
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* iOS自動ズーム防止のためフォントサイズ16px以上を厳守 */
+    input[type="text"], input[type="tel"] {
+      flex: 1;
+      min-height: 48px;
+      padding: 10px 14px;
+      font-size: 16px;
+      border: 1.5px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-color);
+      color: var(--text-main);
+      outline: none;
+    }
+
+    input[type="text"]:focus, input[type="tel"]:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      min-height: 48px;
+      padding: 0 18px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:active {
+      opacity: 0.85;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      min-height: 46px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: none;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .saved-locations {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .saved-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .loc-chip {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .loc-chip.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .loc-chip-del {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(100, 116, 139, 0.2);
+      font-size: 12px;
+      margin-left: 2px;
+    }
+
+    /* ==========================================================================
+       カード共通スタイル
+       ========================================================================== */
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border-color);
+    }
+
+    .card-header {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ==========================================================================
+       メイン判定（先回りアクションカード）
+       ========================================================================== */
+    .action-card {
+      border-width: 2px;
+      transition: all 0.2s ease;
+    }
+
+    .action-card.level-safe {
+      background: var(--safe-bg);
+      border-color: var(--safe-border);
+      color: var(--safe-text);
+    }
+
+    .action-card.level-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .action-card.level-danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+
+    .action-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.7);
+      margin-bottom: 10px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .action-badge {
+        background: rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    .action-main-text {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin: 0 0 10px;
+    }
+
+    .action-sub-text {
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 0;
+      opacity: 0.92;
+    }
+
+    /* ==========================================================================
+       体調（疲れ度）ワンタップ選択＆服薬チェック
+       ========================================================================== */
+    .fatigue-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .fatigue-btn {
+      min-height: 58px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .fatigue-btn .emoji {
+      font-size: 20px;
+    }
+
+    .fatigue-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.18);
+    }
+
+    /* 服薬・ケア完了トグル */
+    .med-check-btn {
+      width: 100%;
+      min-height: 52px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-color);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .med-check-btn.checked {
+      background: #10b981;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       5日間の寒暖差・花粉リスク予報リスト
+       ========================================================================== */
+    .forecast-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .forecast-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--bg-color);
+      border-radius: var(--radius-md);
+      gap: 8px;
+    }
+
+    .f-date-col {
+      min-width: 72px;
+    }
+
+    .f-day {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .f-weather {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .f-temp-col {
+      text-align: center;
+      font-size: 14px;
+    }
+
+    .temp-max {
+      color: #ef4444;
+      font-weight: 700;
+    }
+
+    .temp-min {
+      color: #3b82f6;
+      font-weight: 700;
+    }
+
+    .temp-diff {
+      display: block;
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .f-tags {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      min-width: 96px;
+    }
+
+    .risk-pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .pill-high {
+      background: var(--danger-bg);
+      color: var(--danger-text);
+      border: 1px solid var(--danger-border);
+    }
+
+    .pill-mid {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .pill-low {
+      background: var(--card-bg);
+      color: var(--text-sub);
+      border: 1px solid var(--border-color);
+    }
+
+    /* ==========================================================================
+       花粉シーズン手動スイッチ（季節外でもテスト・対策できるよう切り替え可能）
+       ========================================================================== */
+    .season-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .season-select-group {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-color);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .season-opt {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .season-opt.active {
+      background: var(--card-bg);
+      color: var(--text-main);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    /* ==========================================================================
+       通知メッセージ（alert()の代替）
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      z-index: 999;
+      opacity: 0;
+      transition: all 0.3s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       フッター・バックアップ機能（画面の隅に小さく配置）
+       ========================================================================== */
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .backup-controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn-backup {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-sub);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-backup:active {
+      background: var(--border-color);
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: var(--text-sub);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ヘッダー：アプリ名と地点ボタン -->
+  <header>
+    <div class="app-title">👃 はなケア予報</div>
+    <button type="button" class="btn-location-toggle" id="toggleLocationBtn" aria-label="地点を設定・変更">
+      <span>📍</span>
+      <span class="loc-name" id="currentLocationLabel">地点未登録</span>
+      <span style="font-size:11px; opacity:0.7;">▼</span>
+    </button>
+  </header>
+
+  <!-- 地点登録・切り替えパネル（タップで開閉） -->
+  <section class="location-panel" id="locationPanel">
+    <h2 class="panel-title">住んでいる場所を登録（郵便番号・地名）</h2>
+    <div class="input-group">
+      <input type="text" id="locationInput" placeholder="例: 403-0022 または 富士吉田市" enterkeyhint="search">
+      <button type="button" class="btn-primary" id="searchLocationBtn">登録</button>
+    </div>
+    <button type="button" class="btn-secondary" id="gpsLocationBtn">
+      📡 今いる場所（GPS）で登録する
+    </button>
+
+    <div class="saved-locations" id="savedLocationsArea" style="display:none;">
+      <div style="font-size:12px; font-weight:700; color:var(--text-sub);">登録済みの地点（タップで切替）</div>
+      <div class="saved-chip-list" id="savedChipList"></div>
+    </div>
+  </section>
+
+  <!-- メインカード：先回りアクション提案 -->
+  <section class="card action-card level-safe" id="actionCard">
+    <div class="action-badge" id="actionBadge">読み込み中...</div>
+    <h1 class="action-main-text" id="actionMainText">天気予報を取得しています</h1>
+    <p class="action-sub-text" id="actionSubText">登録地点の気温差と風速から、数日先の鼻への負担を計算します。</p>
+  </section>
+
+  <!-- 今日の体調・先回り服薬チェック -->
+  <section class="card">
+    <div class="card-header">
+      <span>今日の疲れ具合（タップで判定に反映）</span>
+    </div>
+    <div class="fatigue-grid">
+      <button type="button" class="fatigue-btn" data-fatigue="good">
+        <span class="emoji">😊</span>
+        <span>元気</span>
+      </button>
+      <button type="button" class="fatigue-btn" data-fatigue="normal">
+        <span class="emoji">😐</span>
+        <span>ふつう</span>
+      </button>
+      <button type="button" class="fatigue-btn" data-fatigue="tired">
+        <span class="emoji">😫</span>
+        <span>疲れ気味</span>
+      </button>
+    </div>
+
+    <button type="button" class="med-check-btn" id="medCheckBtn">
+      <span id="medCheckIcon">⬜</span>
+      <span id="medCheckText">今日の先回りケア（薬・鼻うがい）完了</span>
+    </button>
+  </section>
+
+  <!-- 5日間の寒暖差・花粉リスク予報 -->
+  <section class="card">
+    <div class="card-header">
+      <span>5日間の鼻ストレス予報</span>
+      <span id="updateTimeLabel" style="font-size:11px; font-weight:400;"></span>
+    </div>
+    <div class="forecast-list" id="forecastList">
+      <div style="text-align:center; padding:20px; color:var(--text-sub); font-size:14px;">
+        上の「📍」から郵便番号や市町村を登録してください
+      </div>
+    </div>
+
+    <!-- 花粉シーズン判定モード切替 -->
+    <div class="season-row">
+      <span>花粉飛散シーズン判定</span>
+      <div class="season-select-group">
+        <button type="button" class="season-opt" data-season="auto">自動(2-5月)</button>
+        <button type="button" class="season-opt" data-season="on">常にON</button>
+        <button type="button" class="season-opt" data-season="off">OFF</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- フッター：バックアップ（書き出し・読み込み） -->
+  <footer>
+    <div class="backup-controls">
+      <button type="button" class="btn-backup" id="exportBtn">データを書き出す</button>
+      <button type="button" class="btn-backup" id="importBtn">データを読み込む</button>
+      <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+    </div>
+    <div class="footer-note">
+      気象データ: Open-Meteo / 郵便番号検索: ZipCloud<br>
+      ※市販薬の服用は添付文書を確認し、つらい時は耳鼻科を受診してください
+    </div>
+  </footer>
+</div>
+
+<!-- トースト通知 -->
+<div class="toast" id="toast"></div>
+
+<script>
+  /**
+   * はなケア予報 - メインアプリケーションロジック
+   * localStorageキー名に必ず「はなケア予報_data」を使用
+   */
+  const STORAGE_KEY = 'はなケア予報_data';
+
+  // デフォルト状態
+  const defaultState = {
+    locations: [],          // { id, name, lat, lon }
+    activeLocationId: null, // 現在選択中の地点ID
+    fatigue: 'normal',      // 'good' | 'normal' | 'tired'
+    medCheckedDate: '',     // 'YYYY-MM-DD'（当日のみチェック有効）
+    pollenMode: 'auto'      // 'auto' | 'on' | 'off'
+  };
+
+  let appState = loadState();
+  let cachedForecast = null; // 取得した5日分の予報データ
+
+  // DOM要素の参照
+  const els = {
+    toggleLocationBtn: document.getElementById('toggleLocationBtn'),
+    currentLocationLabel: document.getElementById('currentLocationLabel'),
+    locationPanel: document.getElementById('locationPanel'),
+    locationInput: document.getElementById('locationInput'),
+    searchLocationBtn: document.getElementById('searchLocationBtn'),
+    gpsLocationBtn: document.getElementById('gpsLocationBtn'),
+    savedLocationsArea: document.getElementById('savedLocationsArea'),
+    savedChipList: document.getElementById('savedChipList'),
+    actionCard: document.getElementById('actionCard'),
+    actionBadge: document.getElementById('actionBadge'),
+    actionMainText: document.getElementById('actionMainText'),
+    actionSubText: document.getElementById('actionSubText'),
+    fatigueBtns: document.querySelectorAll('.fatigue-btn'),
+    medCheckBtn: document.getElementById('medCheckBtn'),
+    medCheckIcon: document.getElementById('medCheckIcon'),
+    medCheckText: document.getElementById('medCheckText'),
+    forecastList: document.getElementById('forecastList'),
+    updateTimeLabel: document.getElementById('updateTimeLabel'),
+    seasonOpts: document.querySelectorAll('.season-opt'),
+    exportBtn: document.getElementById('exportBtn'),
+    importBtn: document.getElementById('importBtn'),
+    importFileInput: document.getElementById('importFileInput'),
+    toast: document.getElementById('toast')
+  };
+
+  /* ==========================================================================
+     データ永続化（localStorage）
+     ========================================================================== */
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...defaultState };
+      const parsed = JSON.parse(raw);
+      return { ...defaultState, ...parsed };
+    } catch (e) {
+      console.error('データの読み込みに失敗しました:', e);
+      return { ...defaultState };
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    } catch (e) {
+      showToast('保存容量がいっぱいのため保存できませんでした');
+    }
+  }
+
+  /* ==========================================================================
+     ユーティリティ関数
+     ========================================================================== */
+  function getTodayString() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  let toastTimer = null;
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      els.toast.classList.remove('show');
+    }, 2800);
+  }
+
+  function getWeatherEmoji(code) {
+    if (code === 0) return '☀️ 快晴';
+    if (code <= 3) return '⛅ 晴/曇';
+    if (code <= 48) return '🌫️ 霧';
+    if (code <= 67) return '🌧️ 雨';
+    if (code <= 77) return '❄️ 雪';
+    if (code <= 82) return '🌦️ にわか雨';
+    return '⛈️ 雷雨';
+  }
+
+  /* ==========================================================================
+     地点登録・検索ロジック（郵便番号 / 日本全国の地名 / GPS）
+     ========================================================================== */
+  async function handleSearchLocation() {
+    const query = els.locationInput.value.trim();
+    if (!query) {
+      showToast('郵便番号か市町村名を入力してください');
+      return;
+    }
+
+    els.searchLocationBtn.disabled = true;
+    els.searchLocationBtn.textContent = '検索中...';
+
+    try {
+      // 7桁の数字（ハイフンあり/なし）なら郵便番号として検索
+      const zipMatch = query.replace(/[ー−-]/g, '').match(/^(\d{7})$/);
+      let placeName = '';
+      let searchKeyword = query;
+
+      if (zipMatch) {
+        const zipRes = await fetch(`https://zipcloud.ibsnet.co.jp/api/search?zipcode=${zipMatch[1]}`);
+        const zipData = await zipRes.json();
+        if (!zipData.results || zipData.results.length === 0) {
+          throw new Error('郵便番号が見つかりませんでした');
+        }
+        const r = zipData.results[0];
+        placeName = `${r.address2}${r.address3}`; // 表示用（例：南都留郡西桂町小沼）
+        searchKeyword = `${r.address1}${r.address2}${r.address3}`; // 検索用（都道府県＋市区町村＋町域）
+      }
+
+      // 国土地理院の住所検索APIで日本全国の緯度・経度を取得（APIキー不要）
+      const gsiUrl = `https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(searchKeyword)}`;
+      const gsiRes = await fetch(gsiUrl);
+      const gsiData = await gsiRes.json();
+
+      let lat = null;
+      let lon = null;
+      let foundTitle = '';
+
+      if (Array.isArray(gsiData) && gsiData.length > 0) {
+        // 国土地理院のcoordinatesは [経度(lon), 緯度(lat)] の順番
+        lon = gsiData[0].geometry.coordinates[0];
+        lat = gsiData[0].geometry.coordinates[1];
+        foundTitle = gsiData[0].properties.title;
+      } else {
+        // 町域まで入れるとヒットしない場合のフォールバック（市区町村名だけで再検索）
+        const fallbackRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(searchKeyword)}&count=1&language=ja&format=json`);
+        const fallbackData = await fallbackRes.json();
+        if (fallbackData.results && fallbackData.results.length > 0) {
+          lat = fallbackData.results[0].latitude;
+          lon = fallbackData.results[0].longitude;
+          foundTitle = fallbackData.results[0].name;
+        }
+      }
+
+      if (lat === null || lon === null) {
+        throw new Error('場所が見つかりませんでした。都道府県や市町村名（例：山梨県西桂町、渋谷区）でお試しください');
+      }
+
+      const finalName = placeName || foundTitle;
+      addOrSelectLocation(finalName, lat, lon);
+      els.locationInput.value = '';
+      els.locationPanel.classList.remove('open');
+      showToast(`「${finalName}」を登録しました`);
+
+    } catch (err) {
+      showToast(err.message || '地点の検索に失敗しました');
+    } finally {
+      els.searchLocationBtn.disabled = false;
+      els.searchLocationBtn.textContent = '登録';
+    }
+  }
+
+  function handleGpsLocation() {
+    if (!navigator.geolocation) {
+      showToast('このブラウザでは位置情報が使えません');
+      return;
+    }
+    els.gpsLocationBtn.textContent = '📡 現在地を取得中...';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lon = Number(pos.coords.longitude.toFixed(4));
+        addOrSelectLocation('現在地 (GPS)', lat, lon);
+        els.gpsLocationBtn.textContent = '📡 今いる場所（GPS）で登録する';
+        els.locationPanel.classList.remove('open');
+        showToast('現在地を登録しました');
+      },
+      () => {
+        els.gpsLocationBtn.textContent = '📡 今いる場所（GPS）で登録する';
+        showToast('位置情報の許可がオフになっています');
+      },
+      { timeout: 10000 }
+    );
+  }
+
+  function addOrSelectLocation(name, lat, lon) {
+    // すでに同じ名前の地点があれば上書き更新
+    const existing = appState.locations.find(loc => loc.name === name);
+    if (existing) {
+      existing.lat = lat;
+      existing.lon = lon;
+      appState.activeLocationId = existing.id;
+    } else {
+      const newLoc = {
+        id: 'loc_' + Date.now(),
+        name,
+        lat,
+        lon
+      };
+      appState.locations.push(newLoc);
+      appState.activeLocationId = newLoc.id;
+    }
+    saveState();
+    renderLocations();
+    fetchWeatherAndAnalyze();
+  }
+
+  function deleteLocation(id, event) {
+    event.stopPropagation();
+    appState.locations = appState.locations.filter(loc => loc.id !== id);
+    if (appState.activeLocationId === id) {
+      appState.activeLocationId = appState.locations.length > 0 ? appState.locations[0].id : null;
+    }
+    saveState();
+    renderLocations();
+    if (appState.activeLocationId) {
+      fetchWeatherAndAnalyze();
+    } else {
+      cachedForecast = null;
+      renderEmptyState();
+    }
+    showToast('地点を削除しました');
+  }
+
+  /* ==========================================================================
+     気象データ取得＆「数日前の先回りケア」判定エンジン
+     ========================================================================== */
+  async function fetchWeatherAndAnalyze() {
+    const activeLoc = appState.locations.find(l => l.id === appState.activeLocationId);
+    if (!activeLoc) {
+      renderEmptyState();
+      return;
+    }
+
+    els.currentLocationLabel.textContent = activeLoc.name;
+
+    try {
+      // 過去1日（前日比計算用）＋ 未来5日間の気象データを取得
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${activeLoc.lat}&longitude=${activeLoc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Asia%2FTokyo&past_days=1&forecast_days=5`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('天気データの取得に失敗');
+      const data = await res.json();
+
+      cachedForecast = parseForecastData(data.daily);
+      const now = new Date();
+      els.updateTimeLabel.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}更新`;
+
+      renderAll();
+    } catch (e) {
+      console.error(e);
+      showToast('天気予報の取得に失敗しました。通信環境を確認してください');
+    }
+  }
+
+  function parseForecastData(daily) {
+    // index 0 は「昨日」、index 1〜5 が「今日〜4日後」の5日間
+    const days = [];
+    const weekNames = ['日', '月', '火', '水', '木', '金', '土'];
+
+    for (let i = 1; i < daily.time.length; i++) {
+      const dateStr = daily.time[i];
+      const dateObj = new Date(dateStr + 'T00:00:00');
+      const maxT = daily.temperature_2m_max[i];
+      const minT = daily.temperature_2m_min[i];
+      const prevMaxT = daily.temperature_2m_max[i - 1];
+      const precip = daily.precipitation_sum[i];
+      const wind = daily.wind_speed_10m_max[i]; // km/h
+      const windMs = Number((wind / 3.6).toFixed(1)); // m/s換算
+
+      // 1日の寒暖差 ＆ 前日との最高気温差
+      const dailyRange = Number((maxT - minT).toFixed(1));
+      const dayToDayDiff = Number((maxT - prevMaxT).toFixed(1));
+
+      // 寒暖差リスク判定（0:低, 1:中, 2:高）
+      let tempRisk = 0;
+      if (dailyRange >= 12 || Math.abs(dayToDayDiff) >= 6) {
+        tempRisk = 2;
+      } else if (dailyRange >= 9 || Math.abs(dayToDayDiff) >= 4) {
+        tempRisk = 1;
+      }
+
+      // 花粉飛散リスク判定（季節設定 × 晴れ/乾燥 × 気温 × 風速）
+      const month = dateObj.getMonth() + 1;
+      const isSeason =
+        appState.pollenMode === 'on' ||
+        (appState.pollenMode === 'auto' && month >= 2 && month <= 5);
+
+      let pollenRisk = 0;
+      if (isSeason && precip < 1.0) {
+        if (windMs >= 4.5 && maxT >= 12) {
+          pollenRisk = 2; // 晴れて暖かく風が強い＝大量飛散条件
+        } else if (windMs >= 3.0 || maxT >= 14) {
+          pollenRisk = 1;
+        }
+      }
+
+      let label = `${dateObj.getMonth() + 1}/${dateObj.getDate()}(${weekNames[dateObj.getDay()]})`;
+      if (i === 1) label = '今日';
+      if (i === 2) label = '明日';
+      if (i === 3) label = '明後日';
+
+      days.push({
+        label,
+        dateStr,
+        weatherText: getWeatherEmoji(daily.weather_code[i]),
+        maxT: Math.round(maxT),
+        minT: Math.round(minT),
+        dailyRange,
+        dayToDayDiff,
+        windMs,
+        tempRisk,
+        pollenRisk
+      });
+    }
+    return days;
+  }
+
+  /* ==========================================================================
+     先回りアドバイスの生成（数日前からの服薬・温活提案）
+     ========================================================================== */
+  function evaluateAdvice(days) {
+    if (!days || days.length === 0) return;
+
+    const isTired = appState.fatigue === 'tired';
+    const isGood = appState.fatigue === 'good';
+
+    // 今後3日以内（今日・明日・明後日）のピークをチェック
+    const nearDays = days.slice(0, 3);
+    const futurePollenHigh = days.slice(1, 4).find(d => d.pollenRisk === 2); // 明日〜3日後に花粉ピーク
+    const todayPollenHigh = days[0].pollenRisk === 2;
+    const maxTempRiskNear = Math.max(...nearDays.map(d => d.tempRisk));
+    const worstTempDay = nearDays.find(d => d.tempRisk === maxTempRiskNear);
+
+    let level = 'safe';
+    let badge = '🟢 安定予報';
+    let mainText = '鼻への負担は少なめです';
+    let subText = '大きな寒暖差や強い飛散予報はありません。普段通りの生活で大丈夫です。';
+
+    // 優先度1：数日後に花粉の大量飛散が控えている（初期療法・先回り服薬の出番）
+    if (futurePollenHigh && !todayPollenHigh) {
+      level = 'danger';
+      badge = '💊 薬の先回りスタート推奨';
+      mainText = `${futurePollenHigh.label}に花粉が急増します。今日から薬を飲み始めましょう`;
+      subText = `${futurePollenHigh.label}は最高${futurePollenHigh.maxT}℃・風速${futurePollenHigh.windMs}m/sで花粉が飛びやすい条件です。症状が出る前から抗ヒスタミン薬や点鼻薬を始めるとピークが軽くなります。`;
+    }
+    // 優先度2：今日すでに花粉が強い
+    else if (todayPollenHigh) {
+      level = 'danger';
+      badge = '🤧 本日・花粉警戒';
+      mainText = '今日は花粉が飛びやすい気象条件です';
+      subText = '外出前の点鼻薬・マスク、帰宅後の鼻うがい（生理食塩水）で粘膜に付いた花粉を洗い流すのがおすすめです。';
+    }
+    // 優先度3：疲れ気味 × 寒暖差（血管運動性鼻炎の警戒）
+    else if (isTired && maxTempRiskNear >= 1) {
+      level = 'danger';
+      badge = '🧣 疲れ×寒暖差に要注意';
+      mainText = `${worstTempDay.label}は寒暖差${worstTempDay.dailyRange}℃。疲れが溜まっているので要注意！`;
+      subText = '自律神経が乱れて鼻水・鼻詰まりが出やすい状態です。今日は早めに寝て、首元や足首を温めてください。';
+    }
+    // 優先度4：寒暖差が非常に大きい日が近い
+    else if (maxTempRiskNear === 2) {
+      level = 'warn';
+      badge = '🌡️ 寒暖差アラート';
+      mainText = `${worstTempDay.label}の寒暖差は${worstTempDay.dailyRange}℃です。冷え対策を！`;
+      subText = '朝晩と日中の気温差で鼻の粘膜が腫れやすくなります。寝る前の鼻うがいや、温かい飲み物で粘膜を潤しましょう。';
+    }
+    // 優先度5：やや寒暖差あり or 花粉やや注意
+    else if (maxTempRiskNear === 1 || nearDays.some(d => d.pollenRisk === 1)) {
+      if (isGood) {
+        level = 'safe';
+        badge = '🟢 体調良好・やや寒暖差あり';
+        mainText = '少し気温差がありますが、体調が良いので乗り切れそうです';
+        subText = '朝晩の冷え込みだけ羽織るもので調整すると安心です。';
+      } else {
+        level = 'warn';
+        badge = '⚠️ 念のためケア推奨';
+        mainText = `${worstTempDay.label}にかけて少し寒暖差・乾燥があります`;
+        subText = '鼻がムズムズし始めたら早めに鼻うがいや保湿ケアをしておくと悪化を防げます。';
+      }
+    }
+
+    els.actionCard.className = `card action-card level-${level}`;
+    els.actionBadge.textContent = badge;
+    els.actionMainText.textContent = mainText;
+    els.actionSubText.textContent = subText;
+  }
+
+  /* ==========================================================================
+     画面描画（レンダリング）
+     ========================================================================== */
+  function renderLocations() {
+    const activeLoc = appState.locations.find(l => l.id === appState.activeLocationId);
+    els.currentLocationLabel.textContent = activeLoc ? activeLoc.name : '地点未登録';
+
+    if (appState.locations.length === 0) {
+      els.savedLocationsArea.style.display = 'none';
+      return;
+    }
+
+    els.savedLocationsArea.style.display = 'block';
+    els.savedChipList.innerHTML = '';
+
+    appState.locations.forEach(loc => {
+      const chip = document.createElement('div');
+      chip.className = 'loc-chip' + (loc.id === appState.activeLocationId ? ' active' : '');
+      chip.innerHTML = `
+        <span>${loc.name}</span>
+        <span class="loc-chip-del" title="削除">✕</span>
+      `;
+      chip.addEventListener('click', () => {
+        appState.activeLocationId = loc.id;
+        saveState();
+        renderLocations();
+        fetchWeatherAndAnalyze();
+        els.locationPanel.classList.remove('open');
+      });
+      chip.querySelector('.loc-chip-del').addEventListener('click', (e) => deleteLocation(loc.id, e));
+      els.savedChipList.appendChild(chip);
+    });
+  }
+
+  function renderControls() {
+    // 疲れ度ボタン
+    els.fatigueBtns.forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.fatigue === appState.fatigue);
+    });
+
+    // 本日のケア完了チェック
+    const isCheckedToday = appState.medCheckedDate === getTodayString();
+    els.medCheckBtn.classList.toggle('checked', isCheckedToday);
+    els.medCheckIcon.textContent = isCheckedToday ? '✅' : '⬜';
+    els.medCheckText.textContent = isCheckedToday
+      ? '今日の先回りケア完了！（おつかれさまでした）'
+      : '今日の先回りケア（薬・鼻うがい）完了';
+
+    // 花粉シーズンモード
+    els.seasonOpts.forEach(opt => {
+      opt.classList.toggle('active', opt.dataset.season === appState.pollenMode);
+    });
+  }
+
+  function renderForecastList(days) {
+    els.forecastList.innerHTML = '';
+    days.forEach(d => {
+      const row = document.createElement('div');
+      row.className = 'forecast-row';
+
+      const tempBadge =
+        d.tempRisk === 2 ? '<span class="risk-pill pill-high">寒暖差 大</span>' :
+        d.tempRisk === 1 ? '<span class="risk-pill pill-mid">寒暖差 中</span>' :
+                           '<span class="risk-pill pill-low">寒暖差 小</span>';
+
+      const pollenBadge =
+        d.pollenRisk === 2 ? '<span class="risk-pill pill-high">花粉 多い</span>' :
+        d.pollenRisk === 1 ? '<span class="risk-pill pill-mid">花粉 やや多</span>' :
+                             '';
+
+      row.innerHTML = `
+        <div class="f-date-col">
+          <div class="f-day">${d.label}</div>
+          <div class="f-weather">${d.weatherText}</div>
+        </div>
+        <div class="f-temp-col">
+          <span class="temp-max">${d.maxT}°</span> / <span class="temp-min">${d.minT}°</span>
+          <span class="temp-diff">差 ${d.dailyRange}℃</span>
+        </div>
+        <div class="f-tags">
+          ${tempBadge}
+          ${pollenBadge}
+        </div>
+      `;
+      els.forecastList.appendChild(row);
+    });
+  }
+
+  function renderEmptyState() {
+    els.actionCard.className = 'card action-card level-warn';
+    els.actionBadge.textContent = '📍 初期設定';
+    els.actionMainText.textContent = 'まずは住んでいる場所を登録しましょう';
+    els.actionSubText.textContent = '右上の「📍 地点未登録」をタップして、郵便番号や市町村名を入力すると予報が始まります。';
+    els.forecastList.innerHTML = `
+      <div style="text-align:center; padding:20px; color:var(--text-sub); font-size:14px;">
+        地点を登録すると、5日間の寒暖差と花粉リスクが表示されます
+      </div>
+    `;
+    // 初回は地点登録パネルを開いておく
+    els.locationPanel.classList.add('open');
+  }
+
+  function renderAll() {
+    renderLocations();
+    renderControls();
+    if (cachedForecast) {
+      evaluateAdvice(cachedForecast);
+      renderForecastList(cachedForecast);
+    }
+  }
+
+  /* ==========================================================================
+     バックアップ機能（JSON書き出し・読み込み）
+     ========================================================================== */
+  function exportData() {
+    try {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hanacare_backup_${getTodayString()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルを書き出しました');
+    } catch (e) {
+      showToast('書き出しに失敗しました');
+    }
+  }
+
+  function importData(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const imported = JSON.parse(e.target.result);
+        if (!imported || typeof imported !== 'object' || !Array.isArray(imported.locations)) {
+          throw new Error('不正なファイル形式です');
+        }
+        appState = { ...defaultState, ...imported };
+        saveState();
+        renderLocations();
+        renderControls();
+        if (appState.activeLocationId) {
+          fetchWeatherAndAnalyze();
+        } else {
+          renderEmptyState();
+        }
+        showToast('データを復元しました');
+      } catch (err) {
+        showToast('読み込みに失敗しました。正しいJSONファイルを選んでください');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  /* ==========================================================================
+     イベントリスナー登録
+     ========================================================================== */
+  els.toggleLocationBtn.addEventListener('click', () => {
+    els.locationPanel.classList.toggle('open');
+  });
+
+  els.searchLocationBtn.addEventListener('click', handleSearchLocation);
+  els.locationInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSearchLocation();
+  });
+
+  els.gpsLocationBtn.addEventListener('click', handleGpsLocation);
+
+  els.fatigueBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      appState.fatigue = btn.dataset.fatigue;
+      saveState();
+      renderAll();
+    });
+  });
+
+  els.medCheckBtn.addEventListener('click', () => {
+    const today = getTodayString();
+    appState.medCheckedDate = (appState.medCheckedDate === today) ? '' : today;
+    saveState();
+    renderControls();
+    if (appState.medCheckedDate === today) {
+      showToast('今日のケア完了を記録しました！');
+    }
+  });
+
+  els.seasonOpts.forEach(opt => {
+    opt.addEventListener('click', () => {
+      appState.pollenMode = opt.dataset.season;
+      saveState();
+      if (appState.activeLocationId) {
+        fetchWeatherAndAnalyze();
+      } else {
+        renderControls();
+      }
+    });
+  });
+
+  els.exportBtn.addEventListener('click', exportData);
+  els.importBtn.addEventListener('click', () => els.importFileInput.click());
+  els.importFileInput.addEventListener('change', (e) => {
+    importData(e.target.files[0]);
+    e.target.value = '';
+  });
+
+  // 起動時の初期化
+  window.addEventListener('DOMContentLoaded', () => {
+    renderLocations();
+    renderControls();
+    if (appState.activeLocationId) {
+      fetchWeatherAndAnalyze();
+    } else {
+      renderEmptyState();
+    }
+  });
+</script>
+</body>
+</html>
