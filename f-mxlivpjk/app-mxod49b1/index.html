@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>旦那専用 体調＆現場予報</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --surface: #ffffff;
+      --surface-soft: #eef3f7;
+      --text: #1c2430;
+      --text-sub: #5d6b7c;
+      --border: #dce4ec;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --warn-text: #92400e;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+      --danger-text: #991b1b;
+      --purple-bg: #f5f3ff;
+      --purple-border: #ddd6fe;
+      --purple-text: #5b21b6;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 18px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-soft: #283548;
+        --text: #f1f5f9;
+        --text-sub: #94a3b8;
+        --border: #334155;
+        --primary: #60a5fa;
+        --primary-soft: rgba(96, 165, 250, 0.14);
+        --ok-bg: rgba(16, 185, 129, 0.14);
+        --ok-border: rgba(16, 185, 129, 0.35);
+        --ok-text: #6ee7b7;
+        --warn-bg: rgba(245, 158, 11, 0.15);
+        --warn-border: rgba(245, 158, 11, 0.35);
+        --warn-text: #fcd34d;
+        --danger-bg: rgba(239, 68, 68, 0.16);
+        --danger-border: rgba(239, 68, 68, 0.38);
+        --danger-text: #fca5a5;
+        --purple-bg: rgba(139, 92, 246, 0.16);
+        --purple-border: rgba(139, 92, 246, 0.38);
+        --purple-text: #c4b5fd;
+        --shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .app-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .loc-toggle-btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow);
+      max-width: 55%;
+    }
+
+    .loc-toggle-btn span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    /* 地点登録パネル */
+    .location-panel {
+      display: none;
+    }
+    .location-panel.open {
+      display: block;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      min-height: 46px;
+      padding: 0 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+    }
+
+    .saved-locations {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .loc-chip {
+      min-height: 44px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .loc-chip.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .loc-del {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 16px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    /* メイン判定カード */
+    .advice-card {
+      border-width: 2px;
+      transition: all 0.2s ease;
+    }
+    .advice-card.level-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: var(--ok-text);
+    }
+    .advice-card.level-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+    .advice-card.level-danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+      color: var(--danger-text);
+    }
+    .advice-card.level-pressure {
+      background: var(--purple-bg);
+      border-color: var(--purple-border);
+      color: var(--purple-text);
+    }
+
+    .advice-badge {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: inherit;
+      margin-bottom: 8px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .advice-badge {
+        background: rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    .advice-headline {
+      font-size: 19px;
+      font-weight: 800;
+      margin: 0 0 8px;
+      line-height: 1.35;
+    }
+
+    .advice-detail {
+      font-size: 14px;
+      margin: 0 0 14px;
+      opacity: 0.95;
+    }
+
+    /* 各種ケア・服装ボックス */
+    .guide-box {
+      background: rgba(255, 255, 255, 0.78);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    @media (prefers-color-scheme: dark) {
+      .guide-box {
+        background: rgba(15, 23, 42, 0.62);
+      }
+    }
+    .guide-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .title-workwear { color: var(--primary); }
+    .title-heat { color: #d97706; }
+    .title-pressure { color: var(--purple-text); }
+    .title-body { color: #059669; }
+    .title-immunity { color: var(--warn-text); }
+
+    @media (prefers-color-scheme: dark) {
+      .title-heat { color: #fbbf24; }
+      .title-body { color: #34d399; }
+    }
+
+    .guide-item {
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+    .guide-item:last-child {
+      margin-bottom: 0;
+    }
+    .guide-item strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    .pill-kairo-yes { background: #fee2e2; color: #991b1b; }
+    .pill-kairo-opt { background: #fef3c7; color: #92400e; }
+    .pill-kairo-no  { background: #e0f2fe; color: #075985; }
+
+    .med-check-btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 1px solid currentColor;
+      background: rgba(255, 255, 255, 0.78);
+      color: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    @media (prefers-color-scheme: dark) {
+      .med-check-btn {
+        background: rgba(0, 0, 0, 0.25);
+      }
+    }
+    .med-check-btn.checked {
+      background: #10b981;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    /* 体調設定コントロール */
+    .section-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .fatigue-btn {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fatigue-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    /* 5日間予報リスト */
+    .forecast-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .forecast-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      gap: 8px;
+    }
+
+    .f-date-box {
+      min-width: 84px;
+    }
+    .f-date {
+      font-size: 15px;
+      font-weight: 800;
+    }
+    .f-temp {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      font-weight: 600;
+    }
+
+    .f-badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+      flex: 1;
+    }
+
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger-text); }
+    .badge-pressure { background: var(--purple-bg); color: var(--purple-text); }
+
+    /* フッター */
+    footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-sub);
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .backup-btn {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sub);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transition: all 0.25s ease;
+      z-index: 999;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1 class="app-title">👷‍♂️ 旦那専用 体調予報</h1>
+      <button type="button" id="toggleLocationBtn" class="loc-toggle-btn">
+        📍 <span id="activeLocationLabel">現場・自宅を登録</span>
+      </button>
+    </header>
+
+    <!-- 地点登録パネル -->
+    <section id="locationPanel" class="card location-panel">
+      <p class="panel-title">自宅や浄化槽管理の担当エリアを登録</p>
+      <div class="search-row">
+        <input
+          type="text"
+          id="locationInput"
+          class="search-input"
+          placeholder="例：松本市、甲府市、新宿区"
+          autocomplete="off"
+        >
+        <button type="button" id="searchLocationBtn" class="btn-primary">登録</button>
+      </div>
+      <div id="savedLocationsList" class="saved-locations"></div>
+    </section>
+
+    <!-- メイン先回り判定カード -->
+    <section id="adviceCard" class="card advice-card level-ok">
+      <span id="adviceBadge" class="advice-badge">準備中</span>
+      <h2 id="adviceHeadline" class="advice-headline">右上のボタンから担当エリアや自宅の地域を登録してください</h2>
+      <p id="adviceDetail" class="advice-detail">浄化槽管理の外作業に合わせた「作業着の重ね着・カイロ判定・むさ暑さ＆湿気対策グッズ・低気圧頭痛＆腰冷えケア・アトピー＆喉乾燥対策」を自動でお知らせします。</p>
+
+      <!-- ① 作業着の服装＆ホッカイロ判定ボックス -->
+      <div id="workwearGuide" class="guide-box" style="display: none;">
+        <p class="guide-title title-workwear">🦺 浄化槽管理・作業着の重ね着＆カイロ判定</p>
+        <div id="workwearTodayItem" class="guide-item"></div>
+        <div id="workwearTomorrowItem" class="guide-item"></div>
+      </div>
+
+      <!-- ② むさ暑さ・熱中症対策グッズガイド（蒸し暑い・気温上昇時に自動表示） -->
+      <div id="heatGoodsGuide" class="guide-box" style="display: none;">
+        <p class="guide-title title-heat">🥵 むさ暑さ・湿気ムレ対策グッズ提案</p>
+        <div id="heatGoodsContent" class="guide-item"></div>
+      </div>
+
+      <!-- ③ 低気圧頭痛の急降下ケアガイド -->
+      <div id="headacheGuide" class="guide-box" style="display: none;">
+        <p class="guide-title title-pressure">🌀 低気圧頭痛の先回りケア</p>
+        <div class="guide-item">
+          <strong>【朝の出発前】耳まわり温め・マッサージ</strong>
+          <ul style="margin:4px 0 0; padding-left:18px;">
+            <li>両耳たぶをつまんで上下横に軽く引っ張る</li>
+            <li>そのまま後ろへ5回ゆっくり回す</li>
+            <li>朝の洗顔時に温かいタオルで耳を30秒覆う</li>
+          </ul>
+        </div>
+        <div class="guide-item">
+          <strong>【現場・車移動中】鎮痛薬常備＆こまめな水分</strong>
+          <ul style="margin:4px 0 0; padding-left:18px;">
+            <li>作業着のポケットや社用車に鎮痛薬と水（スポドリ等）を入れておく</li>
+            <li>「少し頭が重いかも」と感じた初期段階で早めに服用する</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ④ 腰冷え・喉風邪・アトピー肌（汗・乾燥）の体質ケア -->
+      <div id="constitutionGuide" class="guide-box" style="display: none;">
+        <p class="guide-title title-body">🩹 腰冷え・喉風邪・アトピー肌ケア</p>
+        <div id="constitutionContent"></div>
+      </div>
+
+      <!-- ⑤ 免疫力低下時の食事・体調管理ガイド（「疲れ気味」ON時） -->
+      <div id="immunityGuide" class="guide-box" style="display: none;">
+        <p class="guide-title title-immunity">🛡️ 疲労蓄積中：喉風邪＆肌荒れを防ぐ回復ケア</p>
+        <div class="guide-item">
+          <strong>① 喉の粘膜と肌を修復する食事（タンパク質＋ビタミンA・C）</strong>
+          疲れが溜まると喉風邪とアトピーの悪化が一気に出やすくなります。今夜は卵・鶏肉・鮭・緑黄色野菜入りの温かい鍋やスープで粘膜と皮膚を労わりましょう。
+        </div>
+        <div class="guide-item">
+          <strong>② シャワーで済ませず38〜40℃の入浴＋早寝</strong>
+          ぬるめのお湯に10分浸かってしゃがみ作業で冷え固まった腰の筋肉をほぐし、入浴後3分以内の保湿と30分早めの就寝で免疫を回復させましょう。
+        </div>
+      </div>
+
+      <!-- ⑥ 長風呂したあとのアドバイス -->
+      <div id="bathPhoneGuide" class="guide-box">
+        <p class="guide-title title-body">🛁 長風呂したあとのアドバイス</p>
+        <div class="guide-item">
+          上がりたては肌が乾きやすく喉も渇きやすいので、水分をとったらすぐ保湿してください。
+        </div>
+      </div>
+
+      <!-- ⑦ コンビニ＆おやつ（タンパク質補給）アドバイス -->
+      <div id="snackProteinGuide" class="guide-box">
+        <p class="guide-title title-body">🍗 コンビニ＆おやつのプチ工夫（肌・喉の材料補給）</p>
+        <div class="guide-item">
+          <strong>チップス類に偏ると皮膚や喉の粘膜の材料（タンパク質）が不足しがちです</strong>
+          コンビニに寄るときは、好きな<strong>ファミチキ</strong>や<strong>ローソンのからあげクン</strong>（他にも焼き鳥・アメリカンドッグ・肉まん・魚肉ソーセージ・チーズなど◎）で手軽にタンパク質をプラスすると、アトピー肌や喉の回復力が上がります。チップスを食べる日はコップ1杯の水を一緒に飲むと乾燥・肌荒れ予防になります。
+        </div>
+      </div>
+
+      <button type="button" id="medCheckBtn" class="med-check-btn">
+        <span id="medCheckIcon">⬜</span>
+        <span id="medCheckText">今日の出発前準備・ケア完了</span>
+      </button>
+    </section>
+
+    <!-- 今日の体調設定 -->
+    <section class="card">
+      <div class="section-label">
+        <span>今日のコンディション（翌日自動リセット）</span>
+      </div>
+      <button type="button" id="fatigueToggleBtn" class="fatigue-btn">😫 点検疲れ・寝不足気味</button>
+    </section>
+
+    <!-- 5日間の先回り予報 -->
+    <section class="card">
+      <div class="section-label">
+        <span>5日間の外作業リスク予報（気温・蒸し暑さ・乾燥・気圧）</span>
+        <span id="updateTimeLabel"></span>
+      </div>
+      <div id="forecastList" class="forecast-list">
+        <p style="font-size:14px; color:var(--text-sub); margin:0;">地域を登録すると5日間の予報が表示されます。</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>データは端末内に自動保存</span>
+      <div class="backup-actions">
+        <button type="button" id="exportBtn" class="backup-btn">データを書き出す</button>
+        <button type="button" id="importBtn" class="backup-btn">データを読み込む</button>
+        <input type="file" id="importFileInput" accept=".json" style="display: none;">
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ==========================================================================
+       アプリ定数・状態管理（localStorageキー名：danna_taicho_yoho_data）
+       ========================================================================== */
+    const STORAGE_KEY = 'danna_taicho_yoho_data';
+
+    const defaultState = {
+      locations: [],
+      activeLocationId: null,
+      fatigueDate: '',
+      medCheckedDate: ''
+    };
+
+    let appState = loadState();
+    let cachedForecast = null;
+
+    const els = {
+      toggleLocationBtn: document.getElementById('toggleLocationBtn'),
+      activeLocationLabel: document.getElementById('activeLocationLabel'),
+      locationPanel: document.getElementById('locationPanel'),
+      locationInput: document.getElementById('locationInput'),
+      searchLocationBtn: document.getElementById('searchLocationBtn'),
+      savedLocationsList: document.getElementById('savedLocationsList'),
+      adviceCard: document.getElementById('adviceCard'),
+      adviceBadge: document.getElementById('adviceBadge'),
+      adviceHeadline: document.getElementById('adviceHeadline'),
+      adviceDetail: document.getElementById('adviceDetail'),
+      workwearGuide: document.getElementById('workwearGuide'),
+      workwearTodayItem: document.getElementById('workwearTodayItem'),
+      workwearTomorrowItem: document.getElementById('workwearTomorrowItem'),
+      heatGoodsGuide: document.getElementById('heatGoodsGuide'),
+      heatGoodsContent: document.getElementById('heatGoodsContent'),
+      headacheGuide: document.getElementById('headacheGuide'),
+      constitutionGuide: document.getElementById('constitutionGuide'),
+      constitutionContent: document.getElementById('constitutionContent'),
+      immunityGuide: document.getElementById('immunityGuide'),
+      medCheckBtn: document.getElementById('medCheckBtn'),
+      medCheckIcon: document.getElementById('medCheckIcon'),
+      medCheckText: document.getElementById('medCheckText'),
+      fatigueToggleBtn: document.getElementById('fatigueToggleBtn'),
+      forecastList: document.getElementById('forecastList'),
+      updateTimeLabel: document.getElementById('updateTimeLabel'),
+      exportBtn: document.getElementById('exportBtn'),
+      importBtn: document.getElementById('importBtn'),
+      importFileInput: document.getElementById('importFileInput'),
+      toast: document.getElementById('toast')
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { ...defaultState };
+        return { ...defaultState, ...JSON.parse(raw) };
+      } catch (e) {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('保存エラー:', e);
+      }
+    }
+
+    function getTodayString() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function isTiredToday() {
+      return appState.fatigueDate === getTodayString();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove('show');
+      }, 2800);
+    }
+
+    /* ==========================================================================
+       地点登録・切り替え・削除（国土地理院 住所検索API）
+       ========================================================================== */
+    async function handleSearchLocation() {
+      const query = els.locationInput.value.trim();
+      if (!query) {
+        showToast('市区町村名や地名を入力してください');
+        return;
+      }
+
+      els.searchLocationBtn.disabled = true;
+      els.searchLocationBtn.textContent = '検索中...';
+
+      try {
+        const res = await fetch(`https://msearch.gsi.go.jp/address-search/AddressSearch?q=${encodeURIComponent(query)}`);
+        if (!res.ok) throw new Error('検索に失敗しました');
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          showToast('該当する地域が見つかりませんでした');
+          return;
+        }
+
+        const top = data[0];
+        const lon = top.geometry.coordinates[0];
+        const lat = top.geometry.coordinates[1];
+        const title = (top.properties && top.properties.title) ? top.properties.title : query;
+
+        const newLoc = {
+          id: 'loc_' + Date.now(),
+          name: title,
+          lat: lat,
+          lon: lon
+        };
+
+        appState.locations.push(newLoc);
+        appState.activeLocationId = newLoc.id;
+        saveState();
+
+        els.locationInput.value = '';
+        els.locationPanel.classList.remove('open');
+        renderLocations();
+        showToast(`「${title}」を登録しました`);
+        fetchWeatherAndAnalyze();
+      } catch (e) {
+        showToast('地域の検索中にエラーが発生しました');
+      } finally {
+        els.searchLocationBtn.disabled = false;
+        els.searchLocationBtn.textContent = '登録';
+      }
+    }
+
+    function selectLocation(id) {
+      appState.activeLocationId = id;
+      saveState();
+      renderLocations();
+      els.locationPanel.classList.remove('open');
+      fetchWeatherAndAnalyze();
+    }
+
+    function deleteLocation(id, event) {
+      event.stopPropagation();
+      appState.locations = appState.locations.filter(l => l.id !== id);
+      if (appState.activeLocationId === id) {
+        appState.activeLocationId = appState.locations.length > 0 ? appState.locations[0].id : null;
+      }
+      saveState();
+      renderLocations();
+      if (appState.activeLocationId) {
+        fetchWeatherAndAnalyze();
+      } else {
+        renderEmptyState();
+      }
+      showToast('地点を削除しました');
+    }
+
+    /* ==========================================================================
+       気象データ取得＆解析（湿度・気温・風速・気圧を追加取得）
+       ========================================================================== */
+    async function fetchWeatherAndAnalyze() {
+      const activeLoc = appState.locations.find(l => l.id === appState.activeLocationId);
+      if (!activeLoc) {
+        renderEmptyState();
+        return;
+      }
+
+      els.adviceBadge.textContent = '予報を取得中...';
+      els.adviceHeadline.textContent = `${activeLoc.name} の気象データを解析しています`;
+
+      try {
+        const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${activeLoc.lat}&longitude=${activeLoc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,relative_humidity_2m_min,relative_humidity_2m_max&hourly=surface_pressure,relative_humidity_2m,temperature_2m&timezone=Asia%2FTokyo&forecast_days=6`;
+        const airUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${activeLoc.lat}&longitude=${activeLoc.lon}&hourly=pm2_5,dust&timezone=Asia%2FTokyo&forecast_days=6`;
+
+        const [weatherRes, airRes] = await Promise.all([
+          fetch(weatherUrl),
+          fetch(airUrl).catch(() => null)
+        ]);
+
+        if (!weatherRes.ok) throw new Error('気象データの取得に失敗しました');
+        const weatherJson = await weatherRes.json();
+        const airJson = (airRes && airRes.ok) ? await airRes.json() : null;
+
+        const days = buildAnalyzedDays(weatherJson, airJson);
+        cachedForecast = days;
+        evaluateAdvice(days);
+        renderForecastList(days);
+
+        const now = new Date();
+        els.updateTimeLabel.textContent = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}更新`;
+      } catch (err) {
+        els.adviceCard.className = 'card advice-card level-warn';
+        els.adviceBadge.textContent = '通信エラー';
+        els.adviceHeadline.textContent = '天気予報を取得できませんでした';
+        els.adviceDetail.textContent = '通信環境を確認して、もう一度地域を選択してみてください。';
+      }
+    }
+
+    function buildAnalyzedDays(json, airJson) {
+      const daily = json.daily;
+      const hourlyTimes = json.hourly.time;
+      const hourlyPressures = json.hourly.surface_pressure;
+
+      const pressureByDate = {};
+      hourlyTimes.forEach((t, idx) => {
+        const dateStr = t.slice(0, 10);
+        if (!pressureByDate[dateStr]) pressureByDate[dateStr] = [];
+        const val = hourlyPressures[idx];
+        if (typeof val === 'number') pressureByDate[dateStr].push(val);
+      });
+
+      const pm25ByDate = {};
+      const dustByDate = {};
+      if (airJson && airJson.hourly && Array.isArray(airJson.hourly.time)) {
+        airJson.hourly.time.forEach((t, idx) => {
+          const dateStr = t.slice(0, 10);
+          const pmVal = airJson.hourly.pm2_5 ? airJson.hourly.pm2_5[idx] : null;
+          const dustVal = airJson.hourly.dust ? airJson.hourly.dust[idx] : null;
+          if (typeof pmVal === 'number') {
+            pm25ByDate[dateStr] = Math.max(pm25ByDate[dateStr] || 0, pmVal);
+          }
+          if (typeof dustVal === 'number') {
+            dustByDate[dateStr] = Math.max(dustByDate[dateStr] || 0, dustVal);
+          }
+        });
+      }
+
+      const result = [];
+      const count = Math.min(5, daily.time.length);
+
+      for (let i = 0; i < count; i++) {
+        const dateStr = daily.time[i];
+        const tMax = daily.temperature_2m_max[i];
+        const tMin = daily.temperature_2m_min[i];
+        const precip = daily.precipitation_sum[i];
+        const windMax = daily.wind_speed_10m_max[i];
+        const windMs = windMax / 3.6;
+        const wCode = daily.weather_code[i];
+        const humMin = daily.relative_humidity_2m_min ? daily.relative_humidity_2m_min[i] : 50;
+        const humMax = daily.relative_humidity_2m_max ? daily.relative_humidity_2m_max[i] : 75;
+
+        const dailyRange = tMax - tMin;
+        const prevMaxDiff = i > 0 ? Math.abs(tMax - daily.temperature_2m_max[i - 1]) : 0;
+
+        // 寒暖差リスク
+        let tempRisk = 'low';
+        if (dailyRange >= 11 || prevMaxDiff >= 6) {
+          tempRisk = 'high';
+        } else if (dailyRange >= 8 || prevMaxDiff >= 4) {
+          tempRisk = 'mid';
+        }
+
+        // 腰冷えリスク（最低気温と風速で判定）
+        let backColdRisk = 'low';
+        if (tMin <= 5 || (tMin <= 8 && windMs >= 4.0) || tMax <= 10) {
+          backColdRisk = 'high';
+        } else if (tMin <= 10 || (tMin <= 13 && windMs >= 4.0)) {
+          backColdRisk = 'mid';
+        }
+
+        // むさ暑さ・汗ムレリスク
+        let muggyRisk = 'low';
+        if ((tMax >= 27) || (tMax >= 24 && humMax >= 75) || (tMax >= 25 && precip > 0.5)) {
+          muggyRisk = 'high';
+        } else if ((tMax >= 23 && humMax >= 65) || tMax >= 24) {
+          muggyRisk = 'mid';
+        }
+
+        // 乾燥リスク（喉風邪＆アトピー乾燥悪化）
+        let dryRisk = 'low';
+        if (humMin <= 35) {
+          dryRisk = 'high';
+        } else if (humMin <= 45) {
+          dryRisk = 'mid';
+        }
+
+        // 黄砂・PM2.5・花粉（喉・肌への刺激）
+        const maxPm25 = pm25ByDate[dateStr] || 0;
+        const maxDust = dustByDate[dateStr] || 0;
+        let airIrritantRisk = 'low';
+        if (maxDust >= 80 || maxPm25 >= 45 || (precip < 1.0 && windMs >= 4.5 && tMax >= 12)) {
+          airIrritantRisk = 'high';
+        } else if (maxDust >= 45 || maxPm25 >= 35 || (precip < 1.0 && windMs >= 3.0 && tMax >= 14)) {
+          airIrritantRisk = 'mid';
+        }
+
+        // 気圧変動・急降下リスク
+        const pArr = pressureByDate[dateStr] || [];
+        let maxDrop = 0;
+        let pRange = 0;
+        let avgPressure = 1013;
+
+        if (pArr.length > 0) {
+          const pMax = Math.max(...pArr);
+          const pMin = Math.min(...pArr);
+          pRange = pMax - pMin;
+          avgPressure = pArr.reduce((a, b) => a + b, 0) / pArr.length;
+
+          let runningPeak = pArr[0];
+          for (let h = 1; h < pArr.length; h++) {
+            if (pArr[h] > runningPeak) runningPeak = pArr[h];
+            const drop = runningPeak - pArr[h];
+            if (drop > maxDrop) maxDrop = drop;
+          }
+        }
+
+        let prevAvgDiff = 0;
+        if (i > 0 && result[i - 1]) {
+          prevAvgDiff = Math.abs(avgPressure - result[i - 1].avgPressure);
+        }
+
+        let pressureRisk = 'low';
+        if (maxDrop >= 8.0 || pRange >= 10.0 || prevAvgDiff >= 9.0) {
+          pressureRisk = 'high';
+        } else if (maxDrop >= 5.0 || pRange >= 6.5 || prevAvgDiff >= 6.0) {
+          pressureRisk = 'mid';
+        }
+
+        result.push({
+          index: i,
+          dateStr,
+          tMax,
+          tMin,
+          humMin,
+          humMax,
+          dailyRange,
+          windMs,
+          wCode,
+          precip,
+          tempRisk,
+          backColdRisk,
+          muggyRisk,
+          dryRisk,
+          airIrritantRisk,
+          pressureRisk,
+          maxDrop,
+          avgPressure
+        });
+      }
+
+      return result;
+    }
+
+    function evaluateAdvice(days) {
+      if (!days || days.length === 0) return;
+
+      const isTired = isTiredToday();
+      const today = days[0];
+      const upcoming = days.slice(0, 3);
+
+      const highPressureDay = upcoming.find(d => d.pressureRisk === 'high');
+      const midPressureDay = upcoming.find(d => d.pressureRisk === 'mid');
+      const midMuggyDay = upcoming.find(d => d.muggyRisk === 'mid');
+      const highDryDay = upcoming.find(d => d.dryRisk === 'high');
+      const highTempDay = upcoming.find(d => d.tempRisk === 'high');
+
+      const dayLabel = (idx) => {
+        if (idx === 0) return '今日';
+        if (idx === 1) return '明日';
+        if (idx === 2) return '明後日';
+        return `${idx}日後`;
+      };
+
+      // ① 作業着・ホッカイロ判定の表示（常に表示）
+      renderWorkwearAdvice(days, isTired);
+
+      // ② むさ暑さ・汗ムレ対策グッズの表示
+      renderHeatGoodsAdvice(today, days[1]);
+
+      // ③ 低気圧頭痛ケアガイドの表示
+      els.headacheGuide.style.display = (highPressureDay || midPressureDay) ? 'block' : 'none';
+
+      // ④ 腰冷え・喉風邪・アトピー肌ケアの表示
+      renderConstitutionAdvice(today, days[1], isTired);
+
+      // ⑤ 免疫力低下ガイド表示（「疲れ気味」ON時）
+      els.immunityGuide.style.display = isTired ? 'block' : 'none';
+
+      // メイン警告カードの判定
+      if (highPressureDay) {
+        els.adviceCard.className = 'card advice-card level-pressure';
+        els.adviceBadge.textContent = `🌀 低気圧頭痛アラート（${dayLabel(highPressureDay.index)} -${highPressureDay.maxDrop.toFixed(1)}hPa）`;
+        els.adviceHeadline.textContent = `${dayLabel(highPressureDay.index)}は気圧が急降下！鎮痛薬の携帯と耳温めを`;
+        els.adviceDetail.textContent = `移動中や屋外での点検作業中に急な頭痛が出やすい気象パターンです。鎮痛薬をポケットや車に入れ、朝から耳まわりを温めて血流を整えておきましょう。`;
+      } else if (today.muggyRisk === 'high' || (days[1] && days[1].muggyRisk === 'high')) {
+        const target = today.muggyRisk === 'high' ? today : days[1];
+        els.adviceCard.className = 'card advice-card level-danger';
+        els.adviceBadge.textContent = `🥵 むさ暑さ＆アトピー汗荒れ警戒（${dayLabel(target.index)}）`;
+        els.adviceHeadline.textContent = `${dayLabel(target.index)}は蒸し暑さ注意！暑さ対策グッズと替えインナー必須`;
+        els.adviceDetail.textContent = `むさ暑さに弱く、湿気と汗が溜まると首・肘裏などのアトピーが痒くなりやすい日です。下の対策グッズと「綿・低刺激の着替えインナー」を社用車に積んでおきましょう。`;
+      } else if (today.backColdRisk === 'high' || (days[1] && days[1].backColdRisk === 'high')) {
+        const target = today.backColdRisk === 'high' ? today : days[1];
+        els.adviceCard.className = 'card advice-card level-danger';
+        els.adviceBadge.textContent = `腰冷え・腰痛警戒（${dayLabel(target.index)} 最低${target.tMin.toFixed(0)}℃）`;
+        els.adviceHeadline.textContent = `${dayLabel(target.index)}は点検作業の腰冷えに厳重注意！ホッカイロ＆腹巻き推奨`;
+        els.adviceDetail.textContent = `冷え込みと風で腰の筋肉が固まりやすい予報です。作業着の下に腹巻き・保温インナーを着込み、仙骨（お尻の少し上）に貼るカイロを準備しましょう。`;
+      } else if (highDryDay || highTempDay || isTired) {
+        els.adviceCard.className = 'card advice-card level-warn';
+        els.adviceBadge.textContent = isTired
+          ? '🛡️ 疲労蓄積中 × 喉風邪・アトピー警戒'
+          : '🌵 乾燥＆寒暖差アラート（喉風邪・肌カサつき注意）';
+        els.adviceHeadline.textContent = '喉の保湿ケアと作業着の脱ぎ着調整で体調を守りましょう';
+        els.adviceDetail.textContent = `乾燥や寒暖差で喉の粘膜と皮膚バリアが弱まりやすいタイミングです。こまめな水分・のど飴・ハンド＆保湿クリームを忘れずに。`;
+      } else if (midPressureDay || midMuggyDay) {
+        els.adviceCard.className = 'card advice-card level-warn';
+        els.adviceBadge.textContent = '⚠️ やや不安定な気象（先回り準備推奨）';
+        els.adviceHeadline.textContent = '気圧変化や蒸し暑さに備えて念のためグッズを持参しましょう';
+        els.adviceDetail.textContent = '大きな荒れ模様ではありませんが、外作業と車移動の繰り返しで体感温度が変わりやすいため、下の作業着アドバイスを参考に調整してください。';
+      } else {
+        els.adviceCard.className = 'card advice-card level-ok';
+        els.adviceBadge.textContent = '✨ 点検作業しやすい気候';
+        els.adviceHeadline.textContent = '極端な冷え・蒸し暑さ・気圧急降下の心配は少なめです';
+        els.adviceDetail.textContent = '外作業しやすい気候ですが、作業後の手洗い・保湿と喉のうがいはいつも通り続けましょう。';
+      }
+    }
+
+    /* ==========================================================================
+       ① 作業着の重ね着＆ホッカイロ判定
+       ========================================================================== */
+    function getWorkwearDetail(day, isTired) {
+      const tMax = day.tMax;
+      const tMin = day.tMin;
+      const wind = day.windMs;
+      const humMax = day.humMax;
+      const isRain = (day.wCode >= 51 && day.wCode <= 67) || (day.wCode >= 80 && day.wCode <= 99);
+
+      // ホッカイロ判定（簡潔版）
+      let kairoHtml = '';
+      if (tMin <= 5 || (tMin <= 8 && wind >= 4.0) || tMax <= 11) {
+        kairoHtml = `<span class="tag-pill pill-kairo-yes">🔥 カイロ：必須</span> 肌着の上から腰（仙骨）に貼る＋予備1個`;
+      } else if (tMin <= 10 || (tMin <= 13 && wind >= 3.5)) {
+        kairoHtml = `<span class="tag-pill pill-kairo-opt">🔸 カイロ：持参</span> 朝晩の冷え用に貼るカイロを1枚常備`;
+      } else {
+        kairoHtml = `<span class="tag-pill pill-kairo-no">❄️ カイロ：不要</span> 汗ムレ・痒みの原因になるため不要`;
+      }
+
+      // 作業着の下・上の重ね着判定（簡潔版）
+      let underWear = '';
+      let outerWear = '';
+
+      if (tMax >= 26) {
+        underWear = '【下】綿混・低刺激インナー（替えシャツ2枚車載）';
+        outerWear = '【上】夏用薄手作業服（空調服・ファンベスト推奨）';
+      } else if (tMax >= 21) {
+        underWear = '【下】綿100%半袖〜七分袖T（替えシャツ1枚車載）';
+        outerWear = '【上】薄手長袖シャツ・ブルゾン';
+      } else if (tMax >= 16) {
+        underWear = '【下】綿長袖T＋薄手腹巻き（綿混・シルク混など低刺激素材）';
+        outerWear = '【上】通年用作業ブルゾン（前開きで温度調節）';
+      } else if (tMax >= 11) {
+        underWear = '【下】綿保温長袖インナー＋腹巻き（綿混・シルク混など低刺激素材）';
+        outerWear = '【上】作業ブルゾン＋防風ベスト（または薄手フリース）';
+      } else {
+        underWear = '【下】綿側あったかインナー＋厚手腹巻き（綿混・シルク混などチクチクしない素材）＋防風タイツ';
+        outerWear = '【上】防寒ジャンパー＋ネックウォーマー（内側が綿やマイクロフリースなど肌当たりが優しい素材）';
+      }
+
+      const notes = [];
+      if (tMax < 16) notes.push('腹巻き・ネックウォーマーはアトピー肌でも痒くなりにくい綿混・シルク混や裏地が滑らかな素材がおすすめ');
+      if (wind >= 4.5) notes.push('強風のため防風アウター必須');
+      if (isRain) notes.push('雨具＋替えインナー必須');
+      if (humMax >= 75 && tMax >= 20) notes.push('蒸れやすいので車移動中は前を開けて換気');
+      if (isTired && tMax < 20) notes.push('疲れ気味のため首・腰を＋1枚保温');
+
+      const noteLine = notes.length > 0 ? `<br>※${notes.join('／')}` : '';
+
+      return `${kairoHtml}<br>${underWear}<br>${outerWear}${noteLine}`;
+    }
+
+    function renderWorkwearAdvice(days, isTired) {
+      if (!days || days.length === 0) {
+        els.workwearGuide.style.display = 'none';
+        return;
+      }
+
+      const today = days[0];
+      els.workwearTodayItem.innerHTML = `
+        <strong>今日（最高${today.tMax.toFixed(0)}℃ / 最低${today.tMin.toFixed(0)}℃・湿度${today.humMin}〜${today.humMax}%）</strong>
+        ${getWorkwearDetail(today, isTired)}
+      `;
+
+      if (days[1]) {
+        const tomorrow = days[1];
+        els.workwearTomorrowItem.style.display = 'block';
+        els.workwearTomorrowItem.innerHTML = `
+          <strong>明日（最高${tomorrow.tMax.toFixed(0)}℃ / 最低${tomorrow.tMin.toFixed(0)}℃）</strong>
+          ${getWorkwearDetail(tomorrow, false)}
+        `;
+      } else {
+        els.workwearTomorrowItem.style.display = 'none';
+      }
+
+      els.workwearGuide.style.display = 'block';
+    }
+
+    /* ==========================================================================
+       ② むさ暑さ・湿気ムレ対策グッズ提案
+       ========================================================================== */
+    function renderHeatGoodsAdvice(today, tomorrow) {
+      const needHeatGoods = today.muggyRisk !== 'low' || (tomorrow && tomorrow.muggyRisk === 'high');
+      if (!needHeatGoods) {
+        els.heatGoodsGuide.style.display = 'none';
+        return;
+      }
+
+      const isHigh = today.muggyRisk === 'high';
+      els.heatGoodsGuide.style.display = 'block';
+      els.heatGoodsContent.innerHTML = `
+        <strong>${isHigh ? '【必須レベル】蒸し暑さ＆汗アトピー対策セット' : '【念のため車載】ムレ対策グッズ'}</strong>
+        ・<b>冷却ネックリング / 首掛け扇風機</b>：首元の太い血管を冷やすと体全体の蒸し暑さとほてりが一気に引きます。<br>
+        ・<b>無香料・アルコールフリーの厚手汗拭きシート</b>：通常のメントール強めシートはアトピー肌に染みるため、低刺激タイプで首・肘裏の汗をこまめに押さえ拭き。<br>
+        ・<b>水洗いできる冷感タオル＆保冷バッグ</b>：車のクーラーボックスや保冷剤で冷やした濡れタオルを首に当てると熱中症・痒み予防に抜群です。<br>
+        ・<b>経口補水液・塩分タブレット</b>：移動中の車内でこまめに補給を。
+      `;
+    }
+
+    /* ==========================================================================
+       ④ 腰冷え・喉風邪・アトピー肌（乾燥・汗・手洗い）ケア
+       ========================================================================== */
+    function renderConstitutionAdvice(today, tomorrow, isTired) {
+      const items = [];
+
+      // 腰痛・腰冷えケア
+      if (today.backColdRisk !== 'low' || (tomorrow && tomorrow.backColdRisk === 'high')) {
+        items.push(`
+          <div class="guide-item">
+            <strong>🦴 腰冷え・ぎっくり腰予防（点検のしゃがみ姿勢注意）</strong>
+            冷えた状態でマンホール開閉やしゃがみ作業をすると腰を痛めやすくなります。作業前に軽く腰を回してほぐし、車移動中もシートと腰の隙間を冷やさないようにしてください。
+          </div>
+        `);
+      }
+
+      // 喉風邪ケア
+      if (today.dryRisk !== 'low' || today.tempRisk !== 'low' || isTired) {
+        items.push(`
+          <div class="guide-item">
+            <strong>😷 喉風邪予防（湿度${today.humMin}%前後・車移動の乾燥対策）</strong>
+            屋外と車内エアコンの温度差・乾燥で喉がイガイガしやすい日です。車内に<b>のど飴・ペットボトルの水（またはお茶）</b>を常備し、15〜30分おきに一口飲んで喉を潤しましょう。帰宅後のうがいも必須です。
+          </div>
+        `);
+      }
+
+      // アトピー肌ケア（手洗い・消毒・乾燥・汗）
+      items.push(`
+        <div class="guide-item">
+          <strong>🧴 アトピー肌バリア保護（作業後の手洗い・汗対策）</strong>
+          浄化槽点検後の手洗い・消毒や外気で皮膚の油分が奪われやすくなります。車内に<b>無香料の保湿クリーム（ワセリン・ヘパリン類似物質など）</b>を置き、手を洗った直後にすぐ塗り直してバリアを守りましょう。
+        </div>
+      `);
+
+      els.constitutionContent.innerHTML = items.join('');
+      els.constitutionGuide.style.display = 'block';
+    }
+
+    /* ==========================================================================
+       画面描画関数
+       ========================================================================== */
+    function getWeatherEmoji(code) {
+      if (code === 0) return '☀️';
+      if (code <= 3) return '⛅';
+      if (code <= 48) return '🌫️';
+      if (code <= 67) return '🌧️';
+      if (code <= 77) return '❄️';
+      if (code <= 82) return '🌦️';
+      return '⛈️';
+    }
+
+    function renderLocations() {
+      const activeLoc = appState.locations.find(l => l.id === appState.activeLocationId);
+      els.activeLocationLabel.textContent = activeLoc ? activeLoc.name : '現場・自宅を登録';
+
+      els.savedLocationsList.innerHTML = '';
+      appState.locations.forEach(loc => {
+        const chip = document.createElement('div');
+        chip.className = 'loc-chip' + (loc.id === appState.activeLocationId ? ' active' : '');
+        chip.innerHTML = `<span>${loc.name}</span>`;
+        chip.addEventListener('click', () => selectLocation(loc.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'loc-del';
+        delBtn.textContent = '✕';
+        delBtn.title = '削除';
+        delBtn.addEventListener('click', (e) => deleteLocation(loc.id, e));
+
+        chip.appendChild(delBtn);
+        els.savedLocationsList.appendChild(chip);
+      });
+    }
+
+    function renderControls() {
+      const tired = isTiredToday();
+      els.fatigueToggleBtn.classList.toggle('active', tired);
+      els.fatigueToggleBtn.textContent = tired ? '🛡️ 疲労蓄積中・免疫力低下（翌日自動リセット）' : '😫 点検疲れ・寝不足気味';
+
+      const isCheckedToday = appState.medCheckedDate === getTodayString();
+      els.medCheckBtn.classList.toggle('checked', isCheckedToday);
+      els.medCheckIcon.textContent = isCheckedToday ? '✅' : '⬜';
+      els.medCheckText.textContent = isCheckedToday ? '今日の出発前準備・ケア完了済み！' : '今日の出発前準備・ケア完了';
+    }
+
+    function renderForecastList(days) {
+      const weekNames = ['日', '月', '火', '水', '木', '金', '土'];
+      els.forecastList.innerHTML = '';
+
+      days.forEach((d, idx) => {
+        const dateObj = new Date(d.dateStr + 'T00:00:00');
+        const m = dateObj.getMonth() + 1;
+        const day = dateObj.getDate();
+        const w = weekNames[dateObj.getDay()];
+        const prefix = idx === 0 ? '今日' : idx === 1 ? '明日' : `${m}/${day}(${w})`;
+
+        let badgesHtml = '';
+
+        // 蒸し暑さバッジ
+        if (d.muggyRisk === 'high') {
+          badgesHtml += `<span class="badge badge-danger">🥵 むさ暑さ大</span>`;
+        } else if (d.muggyRisk === 'mid') {
+          badgesHtml += `<span class="badge badge-warn">💦 やや蒸し暑い</span>`;
+        }
+
+        // 腰冷え・カイロバッジ
+        if (d.backColdRisk === 'high') {
+          badgesHtml += `<span class="badge badge-danger">🔥 腰冷え・カイロ必須</span>`;
+        } else if (d.backColdRisk === 'mid') {
+          badgesHtml += `<span class="badge badge-warn">🔸 朝晩冷え注意</span>`;
+        }
+
+        // 乾燥（喉・アトピー）バッジ
+        if (d.dryRisk === 'high') {
+          badgesHtml += `<span class="badge badge-danger">🌵 乾燥強(喉/肌)</span>`;
+        } else if (d.dryRisk === 'mid') {
+          badgesHtml += `<span class="badge badge-warn">喉・肌乾燥注意</span>`;
+        }
+
+        // 気圧変動バッジ
+        if (d.pressureRisk === 'high') {
+          badgesHtml += `<span class="badge badge-pressure">🌀 頭痛警戒 -${d.maxDrop.toFixed(0)}hPa</span>`;
+        } else if (d.pressureRisk === 'mid') {
+          badgesHtml += `<span class="badge badge-pressure">🌀 気圧変動中</span>`;
+        }
+
+        // 何もリスクがない場合
+        if (!badgesHtml) {
+          badgesHtml = `<span class="badge badge-ok">✨ 作業しやすい気候</span>`;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'forecast-row';
+        row.innerHTML = `
+          <div class="f-date-box">
+            <div class="f-date">${getWeatherEmoji(d.wCode)} ${prefix}</div>
+            <div class="f-temp">${d.tMax.toFixed(0)}℃ / ${d.tMin.toFixed(0)}℃</div>
+          </div>
+          <div class="f-badges">${badgesHtml}</div>
+        `;
+        els.forecastList.appendChild(row);
+      });
+    }
+
+    function renderEmptyState() {
+      els.adviceCard.className = 'card advice-card level-ok';
+      els.adviceBadge.textContent = '地域未登録';
+      els.adviceHeadline.textContent = '右上の「現場・自宅を登録」から地域を設定してください';
+      els.adviceDetail.textContent = '地域を登録すると、浄化槽管理の外作業に合わせた作業着・カイロ判定・むさ暑さグッズ・低気圧頭痛・腰冷え＆アトピー＆喉風邪対策が表示されます。';
+      els.workwearGuide.style.display = 'none';
+      els.heatGoodsGuide.style.display = 'none';
+      els.headacheGuide.style.display = 'none';
+      els.constitutionGuide.style.display = 'none';
+      els.forecastList.innerHTML = '<p style="font-size:14px; color:var(--text-sub); margin:0;">地域を登録すると5日間の予報が表示されます。</p>';
+      els.updateTimeLabel.textContent = '';
+    }
+
+    /* ==========================================================================
+       バックアップ機能（JSON書き出し・読み込み）
+       ========================================================================== */
+    function exportData() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `danna_taicho_backup_${getTodayString()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルを書き出しました');
+    }
+
+    function importData(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (!imported || typeof imported !== 'object' || !Array.isArray(imported.locations)) {
+            throw new Error('不正なファイル形式です');
+          }
+          appState = { ...defaultState, ...imported };
+          saveState();
+          renderLocations();
+          renderControls();
+          if (appState.activeLocationId) {
+            fetchWeatherAndAnalyze();
+          } else {
+            renderEmptyState();
+          }
+          showToast('データを復元しました');
+        } catch (err) {
+          showToast('読み込みに失敗しました。正しいJSONファイルを選んでください');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ==========================================================================
+       イベント登録・初期化
+       ========================================================================== */
+    function bindEvents() {
+      els.toggleLocationBtn.addEventListener('click', () => {
+        els.locationPanel.classList.toggle('open');
+        if (els.locationPanel.classList.contains('open')) {
+          els.locationInput.focus();
+        }
+      });
+
+      els.searchLocationBtn.addEventListener('click', handleSearchLocation);
+      els.locationInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleSearchLocation();
+        }
+      });
+
+      els.fatigueToggleBtn.addEventListener('click', () => {
+        const today = getTodayString();
+        appState.fatigueDate = (appState.fatigueDate === today) ? '' : today;
+        saveState();
+        renderControls();
+        if (cachedForecast) {
+          evaluateAdvice(cachedForecast);
+        }
+      });
+
+      els.medCheckBtn.addEventListener('click', () => {
+        const today = getTodayString();
+        appState.medCheckedDate = (appState.medCheckedDate === today) ? '' : today;
+        saveState();
+        renderControls();
+        if (appState.medCheckedDate === today) {
+          showToast('今日の出発前準備・ケア完了を記録しました！');
+        }
+      });
+
+      els.exportBtn.addEventListener('click', exportData);
+      els.importBtn.addEventListener('click', () => {
+        els.importFileInput.click();
+      });
+      els.importFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importData(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+    }
+
+    bindEvents();
+    renderLocations();
+    renderControls();
+    if (appState.activeLocationId) {
+      fetchWeatherAndAnalyze();
+    } else {
+      renderEmptyState();
+    }
+  </script>
+</body>
+</html>
