@@ -1,0 +1,1490 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>動画比較アプリ</title>
+<style>
+  :root{
+    --bg:#eef1ea; --card:#fbfcfa; --ink:#22302a; --sub:#5d6d63;
+    --line:#d5ddd2; --accent:#3e6b57; --accent-ink:#ffffff;
+    --accent-soft:#dce8df; --pink:#b4576e; --pink-soft:#f3dde2;
+    --stage:#101613; --chip:rgba(16,22,19,.72);
+    --shadow:0 6px 24px rgba(34,48,42,.10);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141a17; --card:#1e2621; --ink:#e8efe9; --sub:#a7b5aa;
+      --line:#33413a; --accent:#7fb69a; --accent-ink:#12211a;
+      --accent-soft:#2a3d33; --pink:#e093a8; --pink-soft:#3d2b31;
+      --stage:#050807; --chip:rgba(5,8,7,.72);
+      --shadow:0 6px 24px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;overflow-x:hidden;overflow-x:clip}
+  body{
+    margin:0;width:100%;max-width:100%;overflow-x:hidden;overflow-x:clip;
+    background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    line-height:1.5;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:2.75rem}
+  button:disabled{opacity:.45;cursor:default}
+  :focus-visible{outline:3px solid var(--pink);outline-offset:2px;border-radius:8px}
+  [hidden]{display:none !important}
+  main{width:100%;max-width:860px;min-width:0;margin:0 auto;padding:14px 14px 28px}
+  .lead{margin:2px 2px 12px;font-size:.98rem;color:var(--sub)}
+  .lead strong{color:var(--ink)}
+
+  /* ---------- compare stage ---------- */
+  .stage{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;
+    background:var(--stage);border-radius:20px;padding:8px;box-shadow:var(--shadow);
+  }
+  .vp{position:relative;border-radius:14px;overflow:hidden;background:#000;min-width:0;aspect-ratio:3/4}
+  .vp video,.edit-stage video{
+    width:100%;max-width:100%;height:100%;min-width:0;
+    object-fit:contain;display:block;background:#000;
+  }
+  .tag{
+    position:absolute;top:8px;left:8px;z-index:3;pointer-events:none;
+    background:var(--chip);color:#fff;font-size:.82rem;font-weight:700;
+    padding:3px 10px;border-radius:999px;
+  }
+  .tag.self-tag{background:rgba(140,58,82,.88)}
+  .edit-chip{
+    position:absolute;right:8px;bottom:8px;z-index:5;display:none;
+    background:#fff;color:#22302a;font-weight:800;font-size:.9rem;
+    padding:8px 14px;border-radius:999px;min-height:44px;box-shadow:var(--shadow);
+  }
+  .vp.loaded .edit-chip,.vp.loading .edit-chip{display:block}
+  .empty{
+    position:absolute;inset:0;z-index:4;width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    color:#dfe8e0;text-align:center;padding:12px;background:rgba(10,14,12,.55);
+  }
+  .empty .plus{
+    width:52px;height:52px;border-radius:50%;border:2px dashed #8fae9c;
+    display:grid;place-items:center;font-size:1.6rem;line-height:1;color:#bcd6c6;
+  }
+  .empty b{font-size:.98rem}
+  .empty span{font-size:.78rem;color:#a9bcb0}
+  .vp.loaded .empty,.vp.loading .empty{display:none}
+  @media(max-width:480px){
+    .empty b{font-size:.86rem}.empty span{font-size:.7rem}
+    .empty .plus{width:42px;height:42px}
+  }
+
+  /* loading overlay (never blocks the rest of the screen) */
+  .loading{
+    position:absolute;inset:0;z-index:6;display:none;
+    flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    background:rgba(5,8,7,.45);color:#fff;font-weight:800;font-size:.95rem;
+    pointer-events:none;text-align:center;padding:12px;
+  }
+  .vp.loading .loading,.edit-stage.loading .loading{display:flex}
+  .spinner{
+    width:42px;height:42px;border-radius:50%;
+    border:5px solid rgba(255,255,255,.3);border-top-color:#fff;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.spinner{animation:none}}
+  .loading small{font-size:.78rem;font-weight:600;color:#cfddd2;line-height:1.4}
+  .file-info{font-size:.85rem;color:var(--sub);margin:6px 0 0;font-variant-numeric:tabular-nums;min-height:1.3em}
+
+  /* ---------- choose buttons ---------- */
+  .choose{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+  .choose>div{min-width:0;position:relative}
+  .file-btn{
+    display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;min-width:0;
+    border:2px dashed var(--accent);color:var(--accent);border-radius:14px;
+    padding:10px 6px;font-weight:800;font-size:.98rem;background:var(--accent-soft);
+    min-height:56px;text-align:center;cursor:pointer;
+  }
+  .file-btn.pink{border-color:var(--pink);color:var(--pink);background:var(--pink-soft)}
+  .fname{
+    font-size:.75rem;color:var(--sub);margin:4px 2px 0;min-height:1.3em;
+    max-width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  input[type=file]{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden}
+
+  /* ---------- cards & shared controls ---------- */
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px;margin-top:14px;box-shadow:var(--shadow);min-width:0;max-width:100%;
+  }
+  .transport{display:flex;align-items:center;justify-content:center;gap:18px}
+  .play-btn{
+    width:80px;height:80px;flex:none;border-radius:50%;
+    background:var(--accent);color:var(--accent-ink);
+    display:grid;place-items:center;box-shadow:var(--shadow);
+  }
+  .play-btn svg{width:34px;height:34px;fill:currentColor}
+  .restart-btn{
+    border:1px solid var(--line);border-radius:14px;padding:10px 18px;
+    font-weight:800;background:var(--card);min-height:56px;font-size:1rem;
+  }
+  .times{
+    display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;
+    font-size:.85rem;color:var(--sub);font-variant-numeric:tabular-nums;
+  }
+  .row{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .row .lbl{font-size:.92rem;font-weight:800;color:var(--sub);min-width:3.2em}
+  .seg{display:flex;max-width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .seg button{min-width:0;border-radius:999px;padding:8px 20px;font-weight:700;font-size:.95rem;color:var(--sub);min-height:48px}
+  .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+  .hint{font-size:.88rem;color:var(--sub);margin:10px 0 0}
+  .readout{
+    font-variant-numeric:tabular-nums;font-weight:800;font-size:1rem;
+    background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-top:8px;
+  }
+  .btn-row{display:flex;gap:8px;margin-top:10px}
+  .btn-row button{
+    flex:1 1 0;min-width:0;border:1px solid var(--line);border-radius:14px;padding:10px 4px;
+    font-weight:800;background:var(--card);min-height:56px;white-space:nowrap;font-size:1rem;
+  }
+  .flip-btn{
+    width:100%;max-width:100%;min-width:0;border:2px solid var(--line);border-radius:14px;padding:12px;
+    font-weight:800;color:var(--sub);background:var(--card);min-height:56px;font-size:1rem;
+  }
+  .flip-btn[aria-pressed=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+  .status{min-height:1.5em;font-size:.92rem;font-weight:700;color:var(--accent);margin:12px 2px 0}
+  .save-status{font-size:.8rem;color:var(--sub);margin:2px 2px 0;min-height:1.3em}
+  .reset-all{
+    width:100%;max-width:100%;min-width:0;border:1px solid var(--line);border-radius:14px;
+    padding:12px;font-weight:800;color:var(--sub);background:var(--card);min-height:52px;margin-top:14px;
+  }
+  .reset-all.armed{border-color:var(--pink);color:var(--pink);background:var(--pink-soft)}
+
+  /* ---------- edit screen ---------- */
+  .edit-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .back-btn{
+    flex:none;border:2px solid var(--accent);color:var(--accent);background:var(--accent-soft);
+    border-radius:14px;padding:10px 14px;font-weight:800;min-height:56px;font-size:1rem;
+  }
+  .edit-head h2{flex:1 1 auto;min-width:0;font-size:1.15rem;margin:0;text-align:center}
+  .reselect-btn{
+    flex:none;border:1px solid var(--line);background:var(--card);border-radius:14px;
+    padding:10px 12px;font-weight:800;min-height:56px;
+  }
+  .edit-stage{
+    position:relative;border-radius:18px;overflow:hidden;background:#000;
+    aspect-ratio:3/4;width:min(100%,calc(58dvh * 3 / 4));margin:0 auto;
+    box-shadow:var(--shadow);touch-action:none;cursor:grab;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  .edit-stage:active{cursor:grabbing}
+  .drag-hint{
+    position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;
+    background:var(--chip);color:#fff;font-size:.8rem;font-weight:700;
+    padding:5px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;
+  }
+  .edit-card{padding:14px 16px 16px}
+  .edit-times{
+    display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    font-variant-numeric:tabular-nums;font-weight:800;font-size:1rem;
+  }
+  .edit-times .seg-range{color:var(--sub);font-size:.92rem}
+
+  /* timeline: one bar, drag playhead / start / end handles */
+  .timeline-wrap{margin:26px 20px 6px}
+  .timeline{
+    position:relative;height:56px;border-radius:14px;background:var(--bg);
+    border:1px solid var(--line);touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  }
+  .timeline.disabled{opacity:.45}
+  .tl-region{
+    position:absolute;top:0;bottom:0;background:var(--accent-soft);
+    border-radius:14px;pointer-events:none;
+  }
+  .timeline.self .tl-region{background:var(--pink-soft)}
+  .tl-handle{
+    position:absolute;top:-8px;bottom:-8px;width:40px;margin-left:-20px;z-index:3;
+    border-radius:12px;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:900;font-size:1rem;cursor:ew-resize;touch-action:none;
+    box-shadow:var(--shadow);
+  }
+  .tl-handle.start{background:var(--accent);color:var(--accent-ink)}
+  .tl-handle.end{background:var(--pink);color:#fff}
+  .tl-handle .cap{position:absolute;top:-24px;left:50%;transform:translateX(-50%);
+    font-size:.75rem;font-weight:800;white-space:nowrap;pointer-events:none}
+  .tl-handle.start .cap{color:var(--accent)}
+  .tl-handle.end .cap{color:var(--pink)}
+  .tl-playhead{
+    position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;z-index:2;
+    background:var(--ink);border-radius:2px;pointer-events:none;
+  }
+  .tl-playhead::after{
+    content:"";position:absolute;top:-8px;left:50%;transform:translateX(-50%);
+    width:20px;height:20px;border-radius:50%;background:var(--ink);
+    border:3px solid var(--card);
+  }
+  .tl-scale{
+    display:flex;justify-content:space-between;margin-top:8px;
+    font-size:.78rem;color:var(--sub);font-variant-numeric:tabular-nums;
+  }
+
+  .big-play{
+    width:100%;min-height:64px;border-radius:16px;margin-top:12px;
+    background:var(--accent);color:var(--accent-ink);
+    font-weight:900;font-size:1.15rem;box-shadow:var(--shadow);
+    display:flex;align-items:center;justify-content:center;gap:10px;
+  }
+  .big-play.self{background:var(--pink);color:#fff}
+  .big-play svg{width:26px;height:26px;fill:currentColor;flex:none}
+  .mark-row{display:flex;gap:8px;margin-top:10px}
+  .mark-row button{
+    flex:1 1 0;min-width:0;min-height:60px;border-radius:14px;
+    font-weight:900;font-size:1.08rem;white-space:nowrap;
+  }
+  .mark-start{background:var(--accent);color:var(--accent-ink)}
+  .mark-end{background:var(--pink);color:#fff}
+  .fine-row{display:flex;gap:6px;margin-top:10px}
+  .fine-row button{
+    flex:1 1 0;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:12px;
+    font-weight:800;background:var(--card);white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .zoom-row{display:flex;align-items:center;gap:8px;margin-top:14px}
+  .zoom-row .lbl{font-weight:800;color:var(--sub)}
+  .zoom-btn{
+    width:60px;height:60px;flex:none;border-radius:50%;border:2px solid var(--line);
+    background:var(--card);font-size:1.6rem;font-weight:900;line-height:1;
+  }
+  .zoom-val{font-weight:900;font-size:1.05rem;min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums}
+  .zoom-row .spacer{flex:1 1 auto}
+  .small-btn{
+    border:1px solid var(--line);border-radius:12px;background:var(--card);
+    font-weight:800;padding:10px 14px;min-height:52px;white-space:nowrap;
+  }
+</style>
+</head>
+<body>
+<main>
+  <!-- ================= 比較画面 ================= -->
+  <div id="view-compare">
+    <p class="lead"><strong>動画をタップ</strong>すると、大きく表示して切り取り・長さの編集ができます。2本そろったら下のボタンで同時に再生して比べます。</p>
+
+    <section class="stage" aria-label="動画の比較画面">
+      <div class="vp" id="vp-model">
+        <video id="v-model" playsinline webkit-playsinline muted preload="metadata"></video>
+        <span class="tag">お手本</span>
+        <button class="empty" id="empty-model" type="button">
+          <span class="plus" aria-hidden="true">＋</span>
+          <b>お手本の動画を選ぶ</b>
+          <span>写真から選べます</span>
+        </button>
+        <button class="edit-chip" id="chip-model" type="button">編集する</button>
+        <div class="loading" aria-hidden="true"><span class="spinner"></span><span>読み込み中…</span><small>（iCloudから取り寄せ中の場合は時間がかかります）</small></div>
+      </div>
+      <div class="vp" id="vp-self">
+        <video id="v-self" playsinline webkit-playsinline muted preload="metadata"></video>
+        <span class="tag self-tag">自分</span>
+        <button class="empty" id="empty-self" type="button">
+          <span class="plus" aria-hidden="true">＋</span>
+          <b>自分の動画を選ぶ</b>
+          <span>写真から選べます</span>
+        </button>
+        <button class="edit-chip" id="chip-self" type="button">編集する</button>
+        <div class="loading" aria-hidden="true"><span class="spinner"></span><span>読み込み中…</span><small>（iCloudから取り寄せ中の場合は時間がかかります）</small></div>
+      </div>
+    </section>
+
+    <div class="choose">
+      <div>
+        <label class="file-btn" for="file-model">お手本を選ぶ</label>
+        <input type="file" id="file-model" accept="video/*" />
+        <p class="fname" id="name-model">まだ選んでいません</p>
+      </div>
+      <div>
+        <label class="file-btn pink" for="file-self">自分の動画を選ぶ</label>
+        <input type="file" id="file-self" accept="video/*" />
+        <p class="fname" id="name-self">まだ選んでいません</p>
+      </div>
+    </div>
+
+    <p class="hint">長い動画やiCloudの動画は、選んでから表示まで少し時間がかかることがあります。</p>
+
+    <section class="card" aria-label="再生の操作">
+      <div class="transport">
+        <button class="play-btn" id="play-btn" type="button" aria-label="同時再生">
+          <svg id="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        </button>
+        <button class="restart-btn" id="restart-btn" type="button">最初に戻る</button>
+      </div>
+      <div class="times">
+        <span>お手本 <span id="time-model">0:00.0</span></span>
+        <span>自分 <span id="time-self">0:00.0</span></span>
+      </div>
+
+      <div class="row">
+        <span class="lbl">速さ</span>
+        <div class="seg speed-seg" role="group" aria-label="再生速度">
+          <button type="button" data-speed="0.5" aria-pressed="false">0.5倍</button>
+          <button type="button" data-speed="0.75" aria-pressed="false">0.75倍</button>
+          <button type="button" data-speed="1" aria-pressed="true">1倍</button>
+        </div>
+      </div>
+
+      <p class="hint">同じ動きのところで合うように、自分の動画の位置をずらせます。</p>
+      <div class="readout" id="offset-readout">ずれ：0.0秒（同じ位置から再生）</div>
+      <div class="btn-row">
+        <button type="button" data-offset="-1">−1秒</button>
+        <button type="button" data-offset="-0.1">−0.1秒</button>
+        <button type="button" data-offset="0.1">＋0.1秒</button>
+        <button type="button" data-offset="1">＋1秒</button>
+      </div>
+
+      <div class="row">
+        <button class="flip-btn" id="flip-self" type="button" aria-pressed="false">自分の動画を左右反転する</button>
+      </div>
+    </section>
+
+    <button class="reset-all" id="reset-all" type="button">最初からやり直す（保存した動画と調整を消す）</button>
+    <p class="status" role="status" aria-live="polite"></p>
+    <p class="save-status">動画はこの端末の中だけに保存され、外に送られません。</p>
+  </div>
+
+  <!-- ================= 編集画面 ================= -->
+  <div id="view-edit" hidden>
+    <div class="edit-head">
+      <button class="back-btn" id="back-btn" type="button">← 比較に戻る</button>
+      <h2 id="edit-title">編集</h2>
+      <button class="reselect-btn" id="reselect-btn" type="button">選び直す</button>
+    </div>
+
+    <div class="edit-stage" id="edit-stage" aria-label="動画。指でドラッグして位置を動かし、2本指で拡大できます">
+      <!-- 編集対象の video 要素がここへ移動してきます -->
+      <span class="tag" id="edit-tag">お手本</span>
+      <span class="drag-hint">指で動かす・2本指で拡大・タップで再生／停止</span>
+      <div class="loading" aria-hidden="true"><span class="spinner"></span><span>読み込み中…</span><small>（iCloudから取り寄せ中の場合は時間がかかります）</small></div>
+    </div>
+
+    <section class="card edit-card" aria-label="長さと大きさの編集">
+      <div class="edit-times">
+        <span id="edit-now">0:00.0 / 0:00.0</span>
+        <span class="seg-range" id="edit-range">区間 0:00.0 〜 0:00.0</span>
+      </div>
+
+      <p class="file-info" id="edit-file-info"></p>
+
+      <div class="timeline-wrap">
+        <div class="timeline" id="timeline" aria-label="タイムライン。バーをなぞると再生位置、左右のつまみで開始と終了を決めます">
+          <div class="tl-region" id="tl-region"></div>
+          <div class="tl-playhead" id="tl-playhead"></div>
+          <div class="tl-handle start" id="handle-start" role="slider" tabindex="0"
+               aria-label="開始位置" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <span class="cap">はじめ</span><span aria-hidden="true">◀</span>
+          </div>
+          <div class="tl-handle end" id="handle-end" role="slider" tabindex="0"
+               aria-label="終了位置" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+            <span class="cap">おわり</span><span aria-hidden="true">▶</span>
+          </div>
+        </div>
+        <div class="tl-scale"><span>0:00</span><span id="tl-total">0:00</span></div>
+      </div>
+
+      <button class="big-play" id="edit-play-btn" type="button">
+        <svg id="edit-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <span id="edit-play-label">区間を再生</span>
+      </button>
+
+      <div class="mark-row">
+        <button class="mark-start" id="mark-start" type="button">ここから</button>
+        <button class="mark-end" id="mark-end" type="button">ここまで</button>
+      </div>
+
+      <div class="fine-row" aria-label="再生位置を少し動かす">
+        <button type="button" data-seek="-1">−1秒</button>
+        <button type="button" data-seek="-0.1">−0.1</button>
+        <button type="button" data-seek="0.1">＋0.1</button>
+        <button type="button" data-seek="1">＋1秒</button>
+      </div>
+
+      <div class="zoom-row">
+        <span class="lbl">拡大</span>
+        <button class="zoom-btn" id="zoom-out" type="button" aria-label="小さくする">−</button>
+        <span class="zoom-val" id="zoom-val">1.00倍</span>
+        <button class="zoom-btn" id="zoom-in" type="button" aria-label="大きくする">＋</button>
+        <span class="spacer"></span>
+        <button class="small-btn" id="crop-reset" type="button">元の大きさ</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" id="full-range">全部使う</button>
+        <button type="button" id="edit-flip" aria-pressed="false">左右反転</button>
+      </div>
+
+      <div class="row">
+        <span class="lbl">速さ</span>
+        <div class="seg speed-seg" role="group" aria-label="再生速度">
+          <button type="button" data-speed="0.5" aria-pressed="false">0.5倍</button>
+          <button type="button" data-speed="0.75" aria-pressed="false">0.75倍</button>
+          <button type="button" data-speed="1" aria-pressed="true">1倍</button>
+        </div>
+      </div>
+
+      <p class="hint">バーをなぞると場面が動きます。緑とピンクのつまみを動かすか、再生しながら「ここから」「ここまで」を押して区間を決めてください。編集は比較画面にすぐ反映されます。</p>
+    </section>
+
+    <p class="status" role="status" aria-live="polite"></p>
+    <p class="save-status">動画はこの端末の中だけに保存され、外に送られません。</p>
+  </div>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var SIDES = ["model","self"];
+  var V = { model: $("v-model"), self: $("v-self") };
+  var loaded = { model:false, self:false };
+  var loading = { model:false, self:false };
+  var urls = { model:null, self:null };
+  var names = { model:"", self:"" };
+  var sizes = { model:0, self:0 };
+  var tooLarge = { model:false, self:false }; /* 50MB超は端末に保存しない */
+  var needsReselect = { model:false, self:false };
+  var expected = { model:null, self:null }; /* 保存済み設定に対応するファイル（名前+大きさ） */
+  var sourceGen = { model:0, self:0 };
+  var readyGen = { model:0, self:0 };
+  var LARGE_BYTES = 50 * 1024 * 1024;
+  var mode = null; /* null | "both" | "preview-model" | "preview-self" */
+  var editing = null; /* null | "model" | "self" */
+  var pendingPos = { model:null, self:null };
+  var restoring = { model:false, self:false };
+  var scrubbing = false;
+
+  function defaultSide(){ return { start:0, end:null, zoom:1, x:0, y:0 }; }
+  var state = {
+    speed:1, offset:0, flip:false, panel:"self",
+    sides:{ model:defaultSide(), self:defaultSide() }
+  };
+
+  function fmt(t){
+    if(!isFinite(t) || t < 0) t = 0;
+    var m = Math.floor(t/60), s = t - m*60;
+    return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+  }
+  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+  function round1(v){ return Math.round(v * 10) / 10; }
+  function dur(side){ return loaded[side] && isFinite(V[side].duration) ? V[side].duration : 0; }
+  function label(side){ return side === "model" ? "お手本" : "自分"; }
+  function formatSize(bytes){
+    if(!bytes) return "";
+    if(bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return Math.max(1, Math.round(bytes / 1024)) + " KB";
+  }
+  function updateFileInfo(side){
+    var parts = [];
+    if(sizes[side]) parts.push(formatSize(sizes[side]));
+    if(loaded[side] && dur(side) > 0) parts.push("長さ " + fmt(dur(side)));
+    var nameEl = $("name-" + side);
+    if(names[side]){
+      nameEl.textContent = names[side] + (parts.length ? "（" + parts.join("・") + "）" : "") +
+        (needsReselect[side] ? " — もう一度選んでください" : "");
+    } else {
+      nameEl.textContent = "まだ選んでいません";
+    }
+    if(editing === side){
+      var info = parts.slice();
+      if(tooLarge[side]) info.push("大きいため端末に保存しません");
+      $("edit-file-info").textContent = info.join(" ・ ");
+    }
+  }
+  function segStart(side){ return state.sides[side].start || 0; }
+  function segEnd(side){
+    var e = state.sides[side].end;
+    return (e === null || e === undefined) ? dur(side) : e;
+  }
+  function setStatus(msg){
+    document.querySelectorAll(".status").forEach(function(el){ el.textContent = msg; });
+  }
+
+  /* iPhoneで2本同時再生するための下準備：両方とも音なし・インライン再生 */
+  SIDES.forEach(function(side){
+    V[side].muted = true;
+    V[side].defaultMuted = true;
+    V[side].playsInline = true;
+    V[side].setAttribute("playsinline", "");
+    V[side].setAttribute("webkit-playsinline", "");
+  });
+
+  /* ============================================================
+     端末内への保存（IndexedDB）
+     動画の保存はバックグラウンドで行い、再生・編集は待たせない。
+     ============================================================ */
+  var DB_NAME = "video-compare-app", STORE = "kv";
+  var dbPromise = null;
+  function openDb(){
+    if(dbPromise) return dbPromise;
+    dbPromise = new Promise(function(resolve, reject){
+      if(!window.indexedDB){ reject(new Error("no idb")); return; }
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function(){ req.result.createObjectStore(STORE); };
+      req.onsuccess = function(){ resolve(req.result); };
+      req.onerror = function(){ reject(req.error); };
+    });
+    return dbPromise;
+  }
+  function idbOp(modeName, run){
+    return openDb().then(function(db){
+      return new Promise(function(resolve, reject){
+        var tx = db.transaction(STORE, modeName);
+        var req = run(tx.objectStore(STORE));
+        tx.oncomplete = function(){ resolve(req ? req.result : undefined); };
+        tx.onerror = function(){ reject(tx.error); };
+        tx.onabort = function(){ reject(tx.error); };
+      });
+    });
+  }
+  function idbGet(key){ return idbOp("readonly", function(s){ return s.get(key); }); }
+  function idbPut(key, value){ return idbOp("readwrite", function(s){ return s.put(value, key); }); }
+  function idbDel(key){ return idbOp("readwrite", function(s){ return s.delete(key); }); }
+
+  var pendingFileSaves = 0;
+  var saveFailed = false;
+  function renderSaveStatus(){
+    var msg;
+    if(pendingFileSaves > 0){
+      msg = "保存は後回しにしています。そのまま再生・編集できます。";
+    } else if(tooLarge.model || tooLarge.self){
+      msg = "大きい動画は次回もう一度選んでください。調整だけ保存します。";
+    } else if(saveFailed){
+      msg = "この端末には保存できませんでしたが、そのまま再生・編集できます。画面を閉じると消えます。";
+    } else {
+      msg = "動画と調整はこの端末に自動保存されています。外には送られません。";
+    }
+    document.querySelectorAll(".save-status").forEach(function(el){ el.textContent = msg; });
+  }
+  function fileMeta(side){
+    if(names[side]) return { name:names[side], size:sizes[side], tooLarge:!!tooLarge[side] };
+    return expected[side] || null;
+  }
+  function settingsSnapshot(){
+    return {
+      version:1, speed:state.speed, offset:state.offset, flip:state.flip,
+      panel:editing || state.panel,
+      sides:{
+        model:{ start:state.sides.model.start, end:state.sides.model.end,
+                zoom:state.sides.model.zoom, x:state.sides.model.x, y:state.sides.model.y },
+        self:{ start:state.sides.self.start, end:state.sides.self.end,
+               zoom:state.sides.self.zoom, x:state.sides.self.x, y:state.sides.self.y }
+      },
+      pos:{ model:V.model.currentTime || 0, self:V.self.currentTime || 0 },
+      files:{ model:fileMeta("model"), self:fileMeta("self") }
+    };
+  }
+  var saveTimer = null;
+  function saveSettingsNow(){
+    if(saveTimer){ clearTimeout(saveTimer); saveTimer = null; }
+    idbPut("settings", settingsSnapshot()).then(function(){}, function(){
+      saveFailed = true; renderSaveStatus();
+    });
+  }
+  function saveSettingsSoon(){
+    if(saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveSettingsNow, 300);
+  }
+  /* 動画ファイルの保存は再生・編集を邪魔しないよう後回しにする。
+     再生中は始めず、50MBを超える動画は保存しない（設定だけ保存）。 */
+  var saveQueue = [];
+  var saveActive = false;
+  var saveGen = { model:0, self:0 };
+  function scheduleIdle(fn){
+    if(window.requestIdleCallback) window.requestIdleCallback(fn, { timeout:4000 });
+    else setTimeout(fn, 1500);
+  }
+  function pumpSaveQueue(){
+    if(saveActive || saveQueue.length === 0) return;
+    if(mode !== null){ setTimeout(pumpSaveQueue, 2000); return; }
+    saveActive = true;
+    scheduleIdle(function(){
+      if(mode !== null){
+        saveActive = false;
+        setTimeout(pumpSaveQueue, 2000);
+        return;
+      }
+      var item = saveQueue.shift();
+      if(!item){ saveActive = false; return; }
+      if(item.gen !== saveGen[item.side]){
+        if(item.counted) pendingFileSaves--;
+        saveActive = false;
+        renderSaveStatus();
+        pumpSaveQueue();
+        return;
+      }
+      var done = function(ok){
+        if(item.counted) pendingFileSaves--;
+        if(item.file){
+          if(ok) saveFailed = false; else saveFailed = true;
+        }
+        if(item.gen !== saveGen[item.side]){
+          idbDel("file-" + item.side).then(function(){}, function(){});
+        }
+        saveActive = false;
+        renderSaveStatus();
+        pumpSaveQueue();
+      };
+      if(item.file){
+        idbPut("file-" + item.side,
+               { blob:item.file, name:item.file.name || label(item.side) + "の動画" })
+          .then(function(){ done(true); }, function(){ done(false); });
+      } else {
+        /* 大きい動画に替えたとき、古い保存動画が残らないよう消す */
+        idbDel("file-" + item.side).then(function(){ done(true); }, function(){ done(false); });
+      }
+    });
+  }
+  function saveFileInBackground(side, file){
+    saveGen[side]++;
+    var gen = saveGen[side];
+    if(file.size > LARGE_BYTES){
+      tooLarge[side] = true;
+      saveQueue.push({ side:side, file:null, gen:gen, counted:false });
+      renderSaveStatus();
+      pumpSaveQueue();
+      return;
+    }
+    tooLarge[side] = false;
+    pendingFileSaves++;
+    renderSaveStatus();
+    saveQueue.push({ side:side, file:file, gen:gen, counted:true });
+    pumpSaveQueue();
+  }
+  if(navigator.storage && navigator.storage.persist){
+    navigator.storage.persist().catch(function(){});
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "hidden") saveSettingsNow();
+  });
+  window.addEventListener("pagehide", saveSettingsNow);
+
+  /* ============================================================
+     表示の更新
+     ============================================================ */
+  function applyCrop(side){
+    var s = state.sides[side];
+    var sx = s.zoom * ((side === "self" && state.flip) ? -1 : 1);
+    V[side].style.transform =
+      "translate(" + s.x + "%, " + s.y + "%) scale(" + sx + ", " + s.zoom + ")";
+    if(editing === side) $("zoom-val").textContent = s.zoom.toFixed(2) + "倍";
+  }
+  function updateOffsetReadout(){
+    var v = round1(state.offset), el = $("offset-readout");
+    if(v === 0) el.textContent = "ずれ：0.0秒（同じ位置から再生）";
+    else if(v > 0) el.textContent = "ずれ：自分の動画は " + v.toFixed(1) + "秒 先の場面から再生";
+    else el.textContent = "ずれ：自分の動画は " + Math.abs(v).toFixed(1) + "秒 前の場面から再生";
+  }
+  function updateSpeedUI(){
+    document.querySelectorAll(".speed-seg button").forEach(function(c){
+      c.setAttribute("aria-pressed",
+        parseFloat(c.getAttribute("data-speed")) === state.speed ? "true" : "false");
+    });
+    V.model.playbackRate = state.speed;
+    V.self.playbackRate = state.speed;
+  }
+  function updateFlipUI(){
+    var b = $("flip-self");
+    b.setAttribute("aria-pressed", state.flip ? "true" : "false");
+    b.textContent = state.flip ? "左右反転中（押すと元に戻る）" : "自分の動画を左右反転する";
+    var eb = $("edit-flip");
+    eb.setAttribute("aria-pressed", state.flip ? "true" : "false");
+    eb.textContent = state.flip ? "左右反転中" : "左右反転";
+    applyCrop("self");
+  }
+  function updateTimes(){
+    $("time-model").textContent = fmt(V.model.currentTime) + " / " + fmt(dur("model"));
+    $("time-self").textContent = fmt(V.self.currentTime) + " / " + fmt(dur("self"));
+    if(editing) updateEditTimes();
+  }
+  function updatePlayBtn(){
+    var playing = mode !== null;
+    $("play-icon").innerHTML = playing
+      ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'
+      : '<path d="M7 4.5v15l13-7.5z"/>';
+    $("play-btn").setAttribute("aria-label", playing ? "一時停止" : "同時再生");
+    var editPlaying = editing && mode === "preview-" + editing;
+    $("edit-play-icon").innerHTML = editPlaying
+      ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>'
+      : '<path d="M7 4.5v15l13-7.5z"/>';
+    $("edit-play-label").textContent = editPlaying ? "一時停止" : "区間を再生";
+  }
+  function updateLoadingUI(side){
+    $("vp-" + side).classList.toggle("loading", loading[side]);
+    $("vp-" + side).classList.toggle("loaded", loaded[side]);
+    if(editing === side){
+      $("edit-stage").classList.toggle("loading", loading[side]);
+    }
+  }
+
+  /* ---------- 編集画面の表示 ---------- */
+  function updateEditTimes(){
+    var side = editing, d = dur(side);
+    $("edit-now").textContent = loading[side]
+      ? "読み込み中…"
+      : fmt(V[side].currentTime) + " / " + fmt(d);
+    $("edit-range").textContent =
+      "区間 " + fmt(segStart(side)) + " 〜 " + fmt(segEnd(side)) +
+      "（" + Math.max(0, segEnd(side) - segStart(side)).toFixed(1) + "秒）";
+    $("tl-total").textContent = fmt(d);
+    updateTimeline();
+  }
+  function pct(t, d){ return d > 0 ? clamp(t / d * 100, 0, 100) : 0; }
+  function updateTimeline(){
+    if(!editing) return;
+    var side = editing, d = dur(side);
+    var sp = pct(segStart(side), d), ep = d > 0 ? pct(segEnd(side), d) : 100;
+    var region = $("tl-region");
+    region.style.left = sp + "%";
+    region.style.width = Math.max(0, ep - sp) + "%";
+    $("handle-start").style.left = sp + "%";
+    $("handle-end").style.left = ep + "%";
+    $("tl-playhead").style.left = pct(V[side].currentTime, d) + "%";
+    $("timeline").classList.toggle("disabled", !loaded[side]);
+    $("timeline").classList.toggle("self", side === "self");
+    var hs = $("handle-start"), he = $("handle-end");
+    hs.setAttribute("aria-valuemax", d.toFixed(1));
+    hs.setAttribute("aria-valuenow", segStart(side).toFixed(1));
+    hs.setAttribute("aria-valuetext", fmt(segStart(side)));
+    he.setAttribute("aria-valuemax", d.toFixed(1));
+    he.setAttribute("aria-valuenow", segEnd(side).toFixed(1));
+    he.setAttribute("aria-valuetext", fmt(segEnd(side)));
+  }
+  function updateEditUI(){
+    if(!editing) return;
+    $("edit-title").textContent = label(editing) + "を編集";
+    var tag = $("edit-tag");
+    tag.textContent = label(editing);
+    tag.classList.toggle("self-tag", editing === "self");
+    $("edit-play-btn").classList.toggle("self", editing === "self");
+    $("edit-flip").hidden = editing !== "self";
+    applyCrop(editing);
+    updateLoadingUI(editing);
+    updateFileInfo(editing);
+    updateEditTimes();
+    updatePlayBtn();
+  }
+
+  /* ============================================================
+     画面の切り替え（video 要素そのものを移動するので再生位置が保たれる）
+     ============================================================ */
+  function openEdit(side){
+    if(editing === side){ updateEditUI(); return; }
+    pauseAll();
+    if(editing) moveVideoHome(editing);
+    editing = side;
+    state.panel = side;
+    var stage = $("edit-stage");
+    stage.insertBefore(V[side], stage.firstChild);
+    $("view-compare").hidden = true;
+    $("view-edit").hidden = false;
+    updateEditUI();
+    window.scrollTo(0, 0);
+    saveSettingsSoon();
+  }
+  function moveVideoHome(side){
+    var vp = $("vp-" + side);
+    vp.insertBefore(V[side], vp.firstChild);
+  }
+  function closeEdit(){
+    if(!editing) return;
+    pauseAll();
+    moveVideoHome(editing);
+    editing = null;
+    $("view-edit").hidden = true;
+    $("view-compare").hidden = false;
+    SIDES.forEach(function(s){ applyCrop(s); updateLoadingUI(s); });
+    updateTimes();
+    updatePlayBtn();
+    window.scrollTo(0, 0);
+    saveSettingsSoon();
+  }
+  $("back-btn").addEventListener("click", closeEdit);
+  $("reselect-btn").addEventListener("click", function(){
+    if(editing) $("file-" + editing).click();
+  });
+  SIDES.forEach(function(side){
+    $("chip-" + side).addEventListener("click", function(e){
+      e.stopPropagation();
+      openEdit(side);
+    });
+    $("vp-" + side).addEventListener("click", function(){
+      if(loaded[side] || loading[side]) openEdit(side);
+    });
+    $("empty-" + side).addEventListener("click", function(e){
+      e.stopPropagation();
+      $("file-" + side).click();
+    });
+  });
+
+  /* ============================================================
+     再生（区間の中だけ）
+     ============================================================ */
+  function seekSide(side, t){
+    if(!loaded[side]) return;
+    try{ V[side].currentTime = clamp(t, 0, dur(side)); }catch(e){}
+    updateTimes();
+  }
+  function startPositions(){
+    if(loaded.model && loaded.self){
+      seekSide("model", clamp(segStart("model") + Math.max(0, -state.offset),
+                              segStart("model"), segEnd("model")));
+      seekSide("self", clamp(segStart("self") + Math.max(0, state.offset),
+                             segStart("self"), segEnd("self")));
+    } else if(loaded.model){
+      seekSide("model", segStart("model"));
+    } else if(loaded.self){
+      seekSide("self", segStart("self"));
+    }
+  }
+  function expectedSelfTime(){
+    return segStart("self") + (V.model.currentTime - segStart("model")) + state.offset;
+  }
+  function callPlay(side){
+    V[side].muted = true;
+    V[side].playbackRate = state.speed;
+    var p = V[side].play();
+    if(p && p.catch) p.catch(function(){
+      if(mode === null || scrubbing) return;
+      pauseAll();
+      setStatus("再生できませんでした。もう一度、再生ボタンを押してみてください。");
+    });
+  }
+  /* ポイント：再生ボタンの同じタップ処理の中で、両方の play() を
+     間を置かずに続けて呼ぶ。片方の再生開始を待ってからもう片方を
+     呼ぶと、iPhoneでは2本目が止まってしまう。 */
+  function playBoth(){
+    if(!loaded.model && !loaded.self){
+      setStatus(loading.model || loading.self
+        ? "読み込み中です。少し待ってから再生ボタンを押してください。"
+        : "まず動画を選んでください。上の枠をタップすると写真から選べます。");
+      return;
+    }
+    var atEnd =
+      (loaded.model && (V.model.currentTime >= segEnd("model") - 0.05 ||
+                        V.model.currentTime < segStart("model") - 0.05)) ||
+      (loaded.self && (V.self.currentTime >= segEnd("self") - 0.05 ||
+                       V.self.currentTime < segStart("self") - 0.05));
+    if(atEnd){
+      startPositions();
+    } else if(loaded.model && loaded.self){
+      var expected = expectedSelfTime();
+      if(expected < segStart("self")){
+        startPositions();
+      } else if(Math.abs(V.self.currentTime - expected) > 0.35){
+        seekSide("self", clamp(expected, segStart("self"), segEnd("self")));
+      }
+    }
+    mode = "both";
+    if(loaded.model) callPlay("model");
+    if(loaded.self) callPlay("self");
+    updatePlayBtn();
+  }
+  function playPreview(side){
+    if(!loaded[side]){
+      setStatus(loading[side] ? "読み込み中です。少し待ってください。"
+                              : label(side) + "の動画を先に選んでください。");
+      return;
+    }
+    if(mode === "preview-" + side){ pauseAll(); return; }
+    pauseAll();
+    if(V[side].currentTime < segStart(side) - 0.05 ||
+       V[side].currentTime >= segEnd(side) - 0.05){
+      seekSide(side, segStart(side));
+    }
+    mode = "preview-" + side;
+    callPlay(side);
+    updatePlayBtn();
+  }
+  function pauseAll(){
+    V.model.pause();
+    V.self.pause();
+    mode = null;
+    pumpSaveQueue();
+    updatePlayBtn();
+    updateTimes();
+    saveSettingsSoon();
+  }
+  function finishSegment(){
+    var wasPreview = mode && mode.indexOf("preview-") === 0;
+    var side = wasPreview ? mode.slice(8) : null;
+    V.model.pause();
+    V.self.pause();
+    mode = null;
+    if(wasPreview){
+      seekSide(side, segStart(side));
+      setStatus(label(side) + "の区間の終わりまで再生しました。もう一度押すと最初から流れます。");
+    } else {
+      startPositions();
+      setStatus("区間の終わりまで再生しました。もう一度押すと最初から流れます。");
+    }
+    updatePlayBtn();
+    updateTimes();
+    pumpSaveQueue();
+    saveSettingsSoon();
+  }
+  $("play-btn").addEventListener("click", function(){
+    mode ? pauseAll() : playBoth();
+  });
+  $("edit-play-btn").addEventListener("click", function(){
+    if(editing) playPreview(editing);
+  });
+  $("restart-btn").addEventListener("click", function(){
+    if(!loaded.model && !loaded.self){
+      setStatus("まず動画を選んでください。");
+      return;
+    }
+    var wasBoth = mode === "both";
+    startPositions();
+    updateTimes();
+    saveSettingsSoon();
+    if(wasBoth){ if(loaded.model) callPlay("model"); if(loaded.self) callPlay("self"); }
+  });
+  SIDES.forEach(function(side){
+    V[side].addEventListener("ended", function(){ if(mode) finishSegment(); });
+    V[side].addEventListener("timeupdate", updateTimes);
+    V[side].addEventListener("seeked", updateTimes);
+  });
+
+  /* 再生中の区間チェック・ずれ補正・位置の保存 */
+  var lastPosSave = 0;
+  setInterval(function(){
+    if(!mode || scrubbing) return;
+    if(mode === "both"){
+      var over =
+        (loaded.model && V.model.currentTime >= segEnd("model") - 0.03) ||
+        (loaded.self && V.self.currentTime >= segEnd("self") - 0.03) ||
+        (loaded.model && loaded.self && expectedSelfTime() > segEnd("self") + 0.03);
+      if(over){ finishSegment(); return; }
+      if(loaded.model && loaded.self){
+        var expected = expectedSelfTime();
+        if(expected >= segStart("self") && expected <= segEnd("self") &&
+           Math.abs(V.self.currentTime - expected) > 0.3){
+          seekSide("self", expected);
+        }
+        if(V.model.paused || V.self.paused){
+          callPlay("model"); callPlay("self");
+        }
+      }
+    } else {
+      var side = mode.slice(8);
+      if(V[side].currentTime >= segEnd(side) - 0.03){ finishSegment(); return; }
+      if(V[side].paused) callPlay(side);
+    }
+    updateTimes();
+    var now = Date.now();
+    if(now - lastPosSave > 5000){ lastPosSave = now; saveSettingsSoon(); }
+  }, 150);
+
+  /* ============================================================
+     速さ・ずれ・左右反転
+     ============================================================ */
+  document.querySelectorAll(".speed-seg").forEach(function(seg){
+    seg.addEventListener("click", function(e){
+      var b = e.target.closest("button[data-speed]"); if(!b) return;
+      state.speed = parseFloat(b.getAttribute("data-speed"));
+      updateSpeedUI();
+      saveSettingsSoon();
+    });
+  });
+  document.querySelectorAll("[data-offset]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(!loaded.model || !loaded.self){
+        setStatus("お手本と自分の両方の動画を選ぶと、ずれを調整できます。");
+        return;
+      }
+      state.offset = round1(state.offset + parseFloat(b.getAttribute("data-offset")));
+      seekSide("self", clamp(expectedSelfTime(), segStart("self"), segEnd("self")));
+      updateOffsetReadout();
+      updateTimes();
+      saveSettingsSoon();
+    });
+  });
+  function toggleFlip(){
+    state.flip = !state.flip;
+    updateFlipUI();
+    saveSettingsSoon();
+  }
+  $("flip-self").addEventListener("click", toggleFlip);
+  $("edit-flip").addEventListener("click", toggleFlip);
+
+  /* ============================================================
+     編集：区間（開始・終了）
+     ============================================================ */
+  function setStart(side, value, seek){
+    var s = state.sides[side];
+    s.start = round1(clamp(value, 0, Math.max(0, dur(side) - 0.5)));
+    if(s.start >= segEnd(side) - 0.5){
+      /* 終了より後ろに開始を置いたら、終了は最後まで伸ばす */
+      s.end = null;
+      if(s.start > dur(side) - 0.5) s.start = round1(Math.max(0, dur(side) - 0.5));
+    }
+    if(seek !== false) seekSide(side, s.start);
+    updateEditTimes();
+    saveSettingsSoon();
+  }
+  function setEnd(side, value, seek){
+    var s = state.sides[side];
+    s.end = round1(clamp(value, 0.5, dur(side)));
+    if(s.end <= segStart(side) + 0.5){
+      s.start = 0;
+      if(s.end < 0.5) s.end = 0.5;
+    }
+    if(s.end >= dur(side)) s.end = null;
+    if(seek !== false) seekSide(side, Math.max(segStart(side), segEnd(side) - 0.1));
+    updateEditTimes();
+    saveSettingsSoon();
+  }
+  $("mark-start").addEventListener("click", function(){
+    if(!editing || !loaded[editing]){ setStatus("読み込みが終わってから押してください。"); return; }
+    setStart(editing, V[editing].currentTime, false);
+    setStatus("開始を " + fmt(segStart(editing)) + " にしました。");
+  });
+  $("mark-end").addEventListener("click", function(){
+    if(!editing || !loaded[editing]){ setStatus("読み込みが終わってから押してください。"); return; }
+    setEnd(editing, V[editing].currentTime, false);
+    setStatus("終了を " + fmt(segEnd(editing)) + " にしました。");
+  });
+  $("full-range").addEventListener("click", function(){
+    if(!editing || !loaded[editing]) return;
+    pauseAll();
+    state.sides[editing].start = 0;
+    state.sides[editing].end = null;
+    seekSide(editing, 0);
+    updateEditTimes();
+    saveSettingsSoon();
+    setStatus("区間を全部に戻しました。");
+  });
+  document.querySelectorAll("[data-seek]").forEach(function(b){
+    b.addEventListener("click", function(){
+      if(!editing || !loaded[editing]) return;
+      seekSide(editing, V[editing].currentTime + parseFloat(b.getAttribute("data-seek")));
+    });
+  });
+
+  /* ---------- タイムラインのドラッグ ---------- */
+  var timeline = $("timeline");
+  var dragKind = null; /* "seek" | "start" | "end" */
+  function timelineTime(clientX){
+    var r = timeline.getBoundingClientRect();
+    var ratio = clamp((clientX - r.left) / r.width, 0, 1);
+    return ratio * dur(editing);
+  }
+  function applyDrag(clientX){
+    if(!editing || !loaded[editing]) return;
+    var t = timelineTime(clientX);
+    if(dragKind === "seek"){
+      seekSide(editing, t);
+    } else if(dragKind === "start"){
+      /* 終了を越えない範囲で開始を動かし、その場面を表示する */
+      var v = clamp(t, 0, Math.max(0, segEnd(editing) - 0.5));
+      state.sides[editing].start = round1(v);
+      seekSide(editing, state.sides[editing].start);
+      updateEditTimes();
+    } else if(dragKind === "end"){
+      var v2 = clamp(t, segStart(editing) + 0.5, dur(editing));
+      state.sides[editing].end = v2 >= dur(editing) ? null : round1(v2);
+      seekSide(editing, Math.max(segStart(editing), segEnd(editing) - 0.1));
+      updateEditTimes();
+    }
+  }
+  timeline.addEventListener("pointerdown", function(e){
+    if(!editing || !loaded[editing]) return;
+    e.preventDefault();
+    var handle = e.target.closest(".tl-handle");
+    dragKind = handle ? (handle.id === "handle-start" ? "start" : "end") : "seek";
+    scrubbing = true;
+    pauseAll(); /* なぞっている間は止めて、場面を見ながら決める */
+    try{ timeline.setPointerCapture(e.pointerId); }catch(err){}
+    applyDrag(e.clientX);
+  });
+  timeline.addEventListener("pointermove", function(e){
+    if(!dragKind) return;
+    e.preventDefault();
+    applyDrag(e.clientX);
+  });
+  function endDrag(){
+    if(!dragKind) return;
+    dragKind = null;
+    scrubbing = false;
+    updateEditTimes();
+    saveSettingsSoon();
+  }
+  timeline.addEventListener("pointerup", endDrag);
+  timeline.addEventListener("pointercancel", endDrag);
+  /* キーボードでもつまみを動かせるように */
+  [["handle-start","start"],["handle-end","end"]].forEach(function(pair){
+    $(pair[0]).addEventListener("keydown", function(e){
+      if(!editing || !loaded[editing]) return;
+      var step = (e.shiftKey ? 1 : 0.1);
+      if(e.key === "ArrowLeft" || e.key === "ArrowDown") step = -step;
+      else if(e.key !== "ArrowRight" && e.key !== "ArrowUp") return;
+      e.preventDefault();
+      pauseAll();
+      if(pair[1] === "start"){
+        state.sides[editing].start =
+          round1(clamp(segStart(editing) + step, 0, Math.max(0, segEnd(editing) - 0.5)));
+        seekSide(editing, state.sides[editing].start);
+      } else {
+        var v = clamp(segEnd(editing) + step, segStart(editing) + 0.5, dur(editing));
+        state.sides[editing].end = v >= dur(editing) ? null : round1(v);
+        seekSide(editing, Math.max(segStart(editing), segEnd(editing) - 0.1));
+      }
+      updateEditTimes();
+      saveSettingsSoon();
+    });
+  });
+
+  /* ============================================================
+     編集：切り取り（ドラッグで移動・ピンチ／ボタンで拡大）
+     ============================================================ */
+  var stage = $("edit-stage");
+  var pointers = new Map();
+  var gesture = null; /* {startDist, startZoom, lastX, lastY, moved, downAt, pinched} */
+  function pointerDist(){
+    var pts = Array.from(pointers.values());
+    var dx = pts[0].x - pts[1].x, dy = pts[0].y - pts[1].y;
+    return Math.sqrt(dx*dx + dy*dy);
+  }
+  function pointerMid(){
+    var pts = Array.from(pointers.values());
+    return { x:(pts[0].x + pts[1].x) / 2, y:(pts[0].y + pts[1].y) / 2 };
+  }
+  stage.addEventListener("pointerdown", function(e){
+    if(!editing) return;
+    e.preventDefault();
+    try{ stage.setPointerCapture(e.pointerId); }catch(err){}
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    if(pointers.size === 1){
+      gesture = { lastX:e.clientX, lastY:e.clientY, moved:0,
+                  downAt:Date.now(), pinched:false,
+                  startDist:0, startZoom:state.sides[editing].zoom };
+    } else if(pointers.size === 2 && gesture){
+      gesture.pinched = true;
+      gesture.startDist = pointerDist();
+      gesture.startZoom = state.sides[editing].zoom;
+      var mid = pointerMid();
+      gesture.lastX = mid.x; gesture.lastY = mid.y;
+    }
+  });
+  stage.addEventListener("pointermove", function(e){
+    if(!editing || !gesture || !pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
+    var s = state.sides[editing];
+    var r = stage.getBoundingClientRect();
+    if(pointers.size === 2){
+      var dist = pointerDist();
+      if(gesture.startDist > 0){
+        s.zoom = clamp(gesture.startZoom * dist / gesture.startDist, 1, 3);
+      }
+      var mid = pointerMid();
+      s.x = clamp(s.x + (mid.x - gesture.lastX) / r.width * 100, -60, 60);
+      s.y = clamp(s.y + (mid.y - gesture.lastY) / r.height * 100, -60, 60);
+      gesture.lastX = mid.x; gesture.lastY = mid.y;
+      gesture.moved += 10;
+    } else if(pointers.size === 1){
+      var dx = e.clientX - gesture.lastX, dy = e.clientY - gesture.lastY;
+      gesture.moved += Math.abs(dx) + Math.abs(dy);
+      s.x = clamp(s.x + dx / r.width * 100, -60, 60);
+      s.y = clamp(s.y + dy / r.height * 100, -60, 60);
+      gesture.lastX = e.clientX; gesture.lastY = e.clientY;
+    }
+    applyCrop(editing);
+    saveSettingsSoon();
+  });
+  function endGesture(e){
+    if(!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if(pointers.size === 1){
+      var rest = Array.from(pointers.values())[0];
+      if(gesture){ gesture.lastX = rest.x; gesture.lastY = rest.y; }
+      return;
+    }
+    if(pointers.size > 0) return;
+    /* ほとんど動かさずに離したらタップ＝再生／一時停止 */
+    if(gesture && !gesture.pinched && gesture.moved < 8 &&
+       Date.now() - gesture.downAt < 400 && editing){
+      playPreview(editing);
+    }
+    gesture = null;
+    saveSettingsSoon();
+  }
+  stage.addEventListener("pointerup", endGesture);
+  stage.addEventListener("pointercancel", endGesture);
+
+  function zoomBy(delta){
+    if(!editing) return;
+    var s = state.sides[editing];
+    s.zoom = clamp(Math.round((s.zoom + delta) * 100) / 100, 1, 3);
+    applyCrop(editing);
+    saveSettingsSoon();
+  }
+  $("zoom-in").addEventListener("click", function(){ zoomBy(0.25); });
+  $("zoom-out").addEventListener("click", function(){ zoomBy(-0.25); });
+  $("crop-reset").addEventListener("click", function(){
+    if(!editing) return;
+    var s = state.sides[editing];
+    s.zoom = 1; s.x = 0; s.y = 0;
+    applyCrop(editing);
+    saveSettingsSoon();
+    setStatus("元の大きさに戻しました。");
+  });
+
+  /* ============================================================
+     動画を選ぶ・復元する
+     選んだら保存を待たずにすぐ表示して編集画面へ移る。
+     ============================================================ */
+  function setSource(side, blob, name){
+    V[side].pause();
+    if(urls[side]) URL.revokeObjectURL(urls[side]);
+    urls[side] = URL.createObjectURL(blob);
+    sourceGen[side]++;
+    loaded[side] = false;
+    loading[side] = true;
+    needsReselect[side] = false;
+    names[side] = name || "";
+    sizes[side] = blob && blob.size ? blob.size : 0;
+    V[side].preload = "metadata";
+    V[side].removeAttribute("autoplay");
+    /* src をセットした時点で読み込みが始まるので load() は呼ばない
+       （呼ぶとiPhoneで読み込みが最初からやり直しになる） */
+    V[side].src = urls[side];
+    updateFileInfo(side);
+    updateLoadingUI(side);
+    if(editing === side) updateEditUI();
+  }
+  function loadFile(side, file){
+    if(!file) return;
+    pauseAll();
+    /* 保存していなかった大きい動画をもう一度選んだ場合は、調整を引き継ぐ */
+    var sameFile = expected[side] && expected[side].name === file.name &&
+                   expected[side].size === file.size;
+    restoring[side] = !!sameFile;
+    if(!sameFile){
+      pendingPos[side] = null;
+      /* 新しい動画は区間を全部に戻す（拡大・位置はそのまま） */
+      state.sides[side].start = 0;
+      state.sides[side].end = null;
+    }
+    expected[side] = { name:file.name, size:file.size, tooLarge:file.size > LARGE_BYTES };
+    /* 1) 先に編集画面へ移ってから Object URL をセットする。
+       読み込み中に video 要素を移動するとiPhoneで再読み込みになるため。
+       自動再生はせず、長さ（metadata）だけ先に読む。 */
+    openEdit(side);
+    setSource(side, file, file.name);
+    setStatus(label(side) + "の動画を読み込んでいます…（" + formatSize(file.size) + "）" +
+      (file.size > LARGE_BYTES ? " 大きい動画は次回もう一度選んでください。" : ""));
+    /* 2) 保存は後回しで（大きい動画は保存しない） */
+    saveFileInBackground(side, file);
+    saveSettingsSoon();
+  }
+  SIDES.forEach(function(side){
+    $("file-" + side).addEventListener("change", function(e){
+      loadFile(side, e.target.files && e.target.files[0]);
+      e.target.value = "";
+    });
+    function markReady(){
+      if(readyGen[side] === sourceGen[side]) return;
+      if(!isFinite(V[side].duration) || V[side].duration <= 0) return;
+      readyGen[side] = sourceGen[side];
+      loaded[side] = true;
+      loading[side] = false;
+      V[side].muted = true;
+      V[side].playbackRate = state.speed;
+      var s = state.sides[side], d = dur(side);
+      s.start = clamp(s.start || 0, 0, Math.max(0, d - 0.5));
+      if(s.end !== null && s.end !== undefined){
+        s.end = clamp(s.end, s.start + 0.5, d);
+        if(s.end >= d) s.end = null;
+      }
+      if(restoring[side] && pendingPos[side] !== null){
+        seekSide(side, clamp(pendingPos[side], segStart(side), segEnd(side)));
+      } else {
+        seekSide(side, segStart(side));
+      }
+      restoring[side] = false;
+      pendingPos[side] = null;
+      updateLoadingUI(side);
+      if(editing === side) updateEditUI();
+      updateTimes();
+      if(editing === side){
+        setStatus("読み込めました（" + formatSize(sizes[side]) + "・長さ " + fmt(dur(side)) +
+                  "）。バーをなぞって区間を決めてください。");
+      } else if(loaded.model && loaded.self){
+        setStatus("2本そろいました。再生ボタンを押すと、設定した区間だけ同時に流れます。");
+      } else {
+        setStatus(label(side) + "の動画を選べました。もう1本も選んでください。");
+      }
+      updateFileInfo(side);
+      saveSettingsSoon();
+    }
+    V[side].addEventListener("loadedmetadata", markReady);
+    /* 長さが分かった時点でタイムラインを使えるようにする */
+    V[side].addEventListener("durationchange", markReady);
+    V[side].addEventListener("error", function(){
+      if(!V[side].src) return;
+      loaded[side] = false;
+      loading[side] = false;
+      restoring[side] = false;
+      updateLoadingUI(side);
+      updateFileInfo(side);
+      if(editing === side) updateEditUI();
+      setStatus("この動画は再生できませんでした。「選び直す」から別の動画を選んでみてください。");
+    });
+  });
+
+  /* 保存されていた動画と設定を自動で戻す（画面は止めない） */
+  function restore(){
+    idbGet("settings").then(function(saved){
+      if(saved){
+        if(saved.speed) state.speed = saved.speed;
+        if(typeof saved.offset === "number") state.offset = saved.offset;
+        state.flip = !!saved.flip;
+        if(saved.panel === "model" || saved.panel === "self") state.panel = saved.panel;
+        SIDES.forEach(function(side){
+          var s = saved.sides && saved.sides[side];
+          if(!s) return;
+          state.sides[side] = {
+            start: typeof s.start === "number" ? s.start : 0,
+            end: typeof s.end === "number" ? s.end : null,
+            zoom: typeof s.zoom === "number" ? clamp(s.zoom, 1, 3) : 1,
+            x: typeof s.x === "number" ? clamp(s.x, -60, 60) : 0,
+            y: typeof s.y === "number" ? clamp(s.y, -60, 60) : 0
+          };
+          if(saved.pos && typeof saved.pos[side] === "number"){
+            pendingPos[side] = saved.pos[side];
+          }
+        });
+        SIDES.forEach(function(side){
+          var f = saved.files && saved.files[side];
+          if(f && f.name){
+            expected[side] = { name:f.name, size:f.size || 0, tooLarge:!!f.tooLarge };
+            names[side] = f.name;
+            sizes[side] = f.size || 0;
+            tooLarge[side] = !!f.tooLarge;
+          }
+        });
+      }
+      updateAllUI();
+      return Promise.all(SIDES.map(function(side){
+        return idbGet("file-" + side).then(function(rec){
+          if(rec && rec.blob){
+            if(rec.blob.size > LARGE_BYTES){
+              /* 以前に保存された大きい動画も、開くたび読み込むと遅いので消して選び直してもらう */
+              expected[side] = { name:rec.name || names[side], size:rec.blob.size, tooLarge:true };
+              names[side] = expected[side].name;
+              sizes[side] = rec.blob.size;
+              tooLarge[side] = true;
+              needsReselect[side] = true;
+              saveGen[side]++;
+              saveQueue.push({ side:side, file:null, gen:saveGen[side], counted:false });
+              pumpSaveQueue();
+              updateFileInfo(side);
+              renderSaveStatus();
+              return false;
+            }
+            restoring[side] = true;
+            tooLarge[side] = false;
+            expected[side] = { name:rec.name, size:rec.blob.size, tooLarge:false };
+            setSource(side, rec.blob, rec.name);
+            return true;
+          }
+          if(expected[side] && expected[side].tooLarge){
+            needsReselect[side] = true;
+            tooLarge[side] = true;
+            updateFileInfo(side);
+          }
+          return false;
+        });
+      }));
+    }).then(function(found){
+      if(found && (found[0] || found[1])){
+        setStatus("前回の動画と調整を戻しています…");
+      } else if(needsReselect.model || needsReselect.self){
+        setStatus("大きい動画は次回もう一度選んでください。調整は保存されています。");
+        renderSaveStatus();
+      }
+    }).catch(function(){
+      saveFailed = true;
+      renderSaveStatus();
+    });
+  }
+
+  /* ============================================================
+     最初からやり直す（2回押しで保存を消す）
+     ============================================================ */
+  var resetArmed = false, resetTimer = null;
+  $("reset-all").addEventListener("click", function(){
+    var btn = this;
+    if(!resetArmed){
+      resetArmed = true;
+      btn.classList.add("armed");
+      btn.textContent = "本当に消しますか？もう一度押すと消えます";
+      resetTimer = setTimeout(function(){
+        resetArmed = false;
+        btn.classList.remove("armed");
+        btn.textContent = "最初からやり直す（保存した動画と調整を消す）";
+      }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    btn.classList.remove("armed");
+    btn.textContent = "最初からやり直す（保存した動画と調整を消す）";
+    pauseAll();
+    if(editing) closeEdit();
+    saveQueue.forEach(function(item){ if(item.counted) pendingFileSaves--; });
+    saveQueue.length = 0;
+    SIDES.forEach(function(side){
+      saveGen[side]++;
+      sourceGen[side]++;
+      sizes[side] = 0;
+      tooLarge[side] = false;
+      needsReselect[side] = false;
+      expected[side] = null;
+      if(urls[side]) URL.revokeObjectURL(urls[side]);
+      urls[side] = null;
+      loaded[side] = false;
+      loading[side] = false;
+      names[side] = "";
+      pendingPos[side] = null;
+      restoring[side] = false;
+      V[side].removeAttribute("src");
+      V[side].load();
+      $("name-" + side).textContent = "まだ選んでいません";
+      updateLoadingUI(side);
+    });
+    state = { speed:1, offset:0, flip:false, panel:"self",
+              sides:{ model:defaultSide(), self:defaultSide() } };
+    saveFailed = false;
+    renderSaveStatus();
+    updateAllUI();
+    Promise.all([idbDel("settings"), idbDel("file-model"), idbDel("file-self")])
+      .then(function(){ setStatus("保存を消しました。動画を選び直してください。"); },
+            function(){ setStatus("保存を消せませんでした。"); });
+  });
+
+  function updateAllUI(){
+    SIDES.forEach(function(side){ applyCrop(side); updateLoadingUI(side); updateFileInfo(side); });
+    updateOffsetReadout();
+    updateSpeedUI();
+    updateFlipUI();
+    updateTimes();
+    updatePlayBtn();
+    if(editing) updateEditUI();
+  }
+
+  updateAllUI();
+  renderSaveStatus();
+  restore();
+})();
+</script>
+</body>
+</html>
